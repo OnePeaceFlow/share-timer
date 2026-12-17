@@ -4,7 +4,7 @@
   "description": "A gentle, silent visual timer for empathy shares and listening circles.",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "background_color": "#0c1c33",
   "theme_color": "#0c1c33",
   "icons": [
