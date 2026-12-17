@@ -28,6 +28,8 @@ Turn on **Reflect** to follow each share with a shorter reflection time for the 
 - **iPhone:** open the link in Safari, tap **Share**, then **Add to Home Screen**.
 - **Android:** open the link in Chrome, open the menu, then **Install app** or **Add to Home screen**.
 
+On iPhone and Android, an **Add to Home Screen** button appears on the start page when the timer is opened in a browser. On Android it opens the phone's install box; on iPhone it shows the steps. It disappears once the timer is opened from the Home Screen.
+
 The Home Screen icon matches the color (warm or cool) selected on the timer when it's added. After the first visit, the timer also works with no internet connection.
 
 From the Home Screen, the timer opens like an app with no browser bars. On Android it fills the whole screen; on iPhone the clock and battery bar stay visible at the top. In a browser on Android, iPad or a computer, the corner button switches to full screen (iPhone browsers don't allow this).
@@ -35,7 +37,7 @@ From the Home Screen, the timer opens like an app with no browser bars. On Andro
 ## Updating it later
 
 1. Upload the changed `index.html`.
-2. In `sw.js`, change `VERSION` (for example `share-timer-v2` to `share-timer-v3`) and upload that too.
+2. In `sw.js`, change `VERSION` (for example `share-timer-v3` to `share-timer-v4`) and upload that too.
 
 `index.html` has a security setting (a content security policy) that only lets the page run its own script, matched by a fingerprint. If you edit the script inside `index.html` by hand, the fingerprint no longer matches and the timer won't start. Either update the `sha256-…` value in the `Content-Security-Policy` line, or delete that one line.
 
