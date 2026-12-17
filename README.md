@@ -37,7 +37,7 @@ From the Home Screen, the timer opens like an app with no browser bars. On Andro
 ## Updating it later
 
 1. Upload the changed `index.html`.
-2. In `sw.js`, change `VERSION` (for example `share-timer-v3` to `share-timer-v4`) and upload that too.
+2. In `sw.js`, change `VERSION` (for example `share-timer-v5` to `share-timer-v6`) and upload that too.
 
 `index.html` has a security setting (a content security policy) that only lets the page run its own script, matched by a fingerprint. If you edit the script inside `index.html` by hand, the fingerprint no longer matches and the timer won't start. Either update the `sha256-…` value in the `Content-Security-Policy` line, or delete that one line.
 
