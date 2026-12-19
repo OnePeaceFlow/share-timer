@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-dVv1AXq3Ltqa89JOJpDx2ZYzkr5X9k+vbKwvImK4TqM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-g3zkyYzMqXsFQOAjETT362VEnzxt91XB6cPh3Es/lrg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A gentle, silent visual timer for empathy shares and listening circles.">
@@ -611,9 +611,11 @@ function drawWater(t, full) {
   // Height of wave i's edge at px: the trough sits on the wave's line, the crest rises above it.
   const yAt = (i, px) => {
     const w = WAVES[i], a = w.a * H * taper;
-    return H * (1 - pos[i]) - a + a * Math.sin(2 * Math.PI * px / (w.L * W) - 2 * Math.PI * time / w.s + w.ph);
+    // The back wave sits a hair lower, so no thin slivers of it flicker along the shared troughs.
+    return H * (1 - pos[i]) - a + a * Math.sin(2 * Math.PI * px / (w.L * W) - 2 * Math.PI * time / w.s + w.ph) + (w.depth ? 1.5 * fl.dpr : 0);
   };
-  const N = 64, xs = Array.from({ length: N + 1 }, (_, k) => W * k / N);
+  // One point every few pixels, so the edges stay truly round wherever the waves line up.
+  const N = Math.max(64, Math.min(400, Math.round(W / 4))), xs = Array.from({ length: N + 1 }, (_, k) => W * k / N);
   const edges = WAVES.map((w, i) => xs.map(px => yAt(i, px)));
   const shape = (x, ys) => { x.beginPath(); x.moveTo(0, H); xs.forEach((px, k) => x.lineTo(px, ys[k])); x.lineTo(W, H); x.closePath(); };
   wx.save();
