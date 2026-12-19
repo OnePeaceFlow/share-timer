@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-eLcB+dbs2TXjWTdgslk/AEZKNHmxbpMAqefmZIRjWa0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-FD4wy2QmoSJEO0YGuv1eqjB9Fn6TWqtTzws4wndaymg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A gentle, silent visual timer for empathy shares and listening circles.">
@@ -26,9 +26,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* The rising color (see "The rising color" in the script). It is exactly the
    visible screen, so the flood starts at the visible bottom. */
-#flood{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg)}
+#flood{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg);transition:opacity .6s ease}
+/* Paused: the water is set aside, leaving the plain menu. */
+#flood.hold{opacity:0}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0}
-#rbase,#strokes,#wcv{position:absolute;left:0;top:0}
+#rbase,#wcv,#strokes{position:absolute;left:0;top:0}
 #rbase{width:100%;height:100%;display:none}
 #strokes{opacity:0;transition:opacity .9s linear}
 #strokes.on{opacity:1}
@@ -39,9 +41,6 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 .ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;transition:opacity .9s cubic-bezier(.45,0,.25,1);max-width:640px}
 .pill{white-space:nowrap;min-height:46px;min-width:46px;padding:0 16px;border-radius:999px;border:1.5px solid var(--track);background:var(--deep)}
 .pill[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-.dot svg{display:block;width:100%;height:100%}
-.dot{flex:none;overflow:hidden;width:52px;height:52px;border-radius:50%;border:2px solid var(--track);padding:0}
-.dot[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--deep)}
 #go{background:var(--gold);color:#2a1d05;border-color:var(--gold);font-weight:700;padding:0 28px;font-size:18px}
 #mins{font-size:44px;line-height:1.1;font-weight:700;min-width:96px;text-align:center}
 .ruler{flex-direction:column;width:100%;gap:8px}
@@ -54,7 +53,7 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 #rstrip{width:min(88%,460px);height:58px;border-radius:14px}
 .tk{width:36px;height:80px;position:relative;flex:none}
 .tk i{position:absolute;left:17px;top:16px;width:2px;height:38px;border-radius:1px;background:rgba(238,243,241,.75)}
-.tk.h i,.tk2.h i{transform:scaleY(.55);transform-origin:top;opacity:.7}
+.tk.h i{transform:scaleY(.55);transform-origin:top;opacity:.7}
 .tk span{position:absolute;left:0;width:36px;top:58px;text-align:center;font-size:13px;color:var(--soft)}
 #needle{position:absolute;left:50%;top:8px;bottom:8px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--gold)}
 .small{transition:opacity .9s cubic-bezier(.45,0,.25,1);font-size:14px;color:var(--soft);margin:0;text-align:center;max-width:36em}
@@ -68,7 +67,6 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 .link{border:0;color:var(--soft);text-decoration:underline;font-size:14px;min-height:44px}
 #chimes{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(100%,300px)}#chimes .pill{padding:0 10px;font-size:15px;min-height:40px}
 @media (max-height:600px){#chimes .pill{min-height:36px}}
-.sl{display:none}
 .hrow{width:min(100%,520px);display:flex;align-items:center;justify-content:space-between;padding:0 6px;min-height:34px}
 .cap{font-size:15px;font-weight:600;color:#d7e6e3;background:var(--chip,var(--deep));border-radius:10px;padding:2px 10px}
 .sw{background:none;border:0;padding:4px;cursor:pointer}
@@ -79,32 +77,6 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 .reveal{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;overflow:hidden;max-height:120px;transition:max-height .4s,opacity .4s}
 .reveal.hide{max-height:0;opacity:0;pointer-events:none}
 #rmins{font-size:26px;font-weight:700;line-height:1.1;background:var(--chip,var(--deep));border-radius:12px;padding:2px 12px}
-.tk2{width:30px;height:58px;position:relative;flex:none}
-.tk2 i{position:absolute;left:14px;top:10px;width:2px;height:26px;border-radius:1px;background:rgba(238,243,241,.7)}
-.tk2 span{position:absolute;left:0;width:30px;top:38px;text-align:center;font-size:12px;color:var(--soft)}
-#needle2{position:absolute;left:50%;top:6px;bottom:6px;width:3px;margin-left:-1.5px;border-radius:2px;background:#9fd3c7}
-@media (max-height:820px){
-  #help{display:none}
-  #mins{font-size:36px}
-  #strip{height:66px}.tk{height:66px}.tk i{top:10px;height:30px}.tk span{top:44px}
-  #rmins{font-size:22px}#rstrip{height:50px}.tk2{height:50px}.tk2 i{top:8px;height:22px}.tk2 span{top:32px}
-  #chimes{grid-template-columns:repeat(4,1fr);width:min(100%,380px);gap:6px}
-  #chimes .pill{font-size:14px;padding:0 6px;min-height:40px}
-  .ll{display:none}.sl{display:inline}
-  .hrow{min-height:30px}
-  main{gap:11px}
-}
-@media (max-height:600px){
-  main{gap:7px;padding-top:calc(10px + env(safe-area-inset-top))}
-  #mins{font-size:30px}#rmins{font-size:19px}
-  #strip{height:56px}.tk{height:56px}.tk i{top:8px;height:24px}.tk span{top:36px}
-  #rstrip{height:42px}.tk2{height:42px}.tk2 i{top:6px;height:18px}.tk2 span{top:26px}
-  .dot{width:42px;height:42px}
-  .link{min-height:34px}
-  #chimes .pill{min-height:36px}
-  .hrow{min-height:26px}.cap{font-size:14px}
-  .pill{min-height:42px}
-}
 /* The breath after a share ends (drawn by "The breath" in the script). */
 #home{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
 #home.on{opacity:1}
@@ -115,15 +87,8 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
   #msg:empty{display:none}
   .colA,.colB{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
   .colA .ctl.ruler{width:100%}
-  #mins{font-size:30px}#rmins{font-size:19px}
-  #strip{height:56px}.tk{height:56px}.tk i{top:8px;height:24px}.tk span{top:36px}
-  #rstrip{height:42px}.tk2{height:42px}.tk2 i{top:6px;height:18px}.tk2 span{top:26px}
-  .hrow{min-height:26px}.cap{font-size:14px}
-  .dot{width:42px;height:42px}
-  #chimes{grid-template-columns:repeat(4,1fr);width:100%;gap:6px}#chimes .pill{font-size:13px;min-height:36px;padding:0 4px}
-  .ll{display:none}.sl{display:inline}
-  .link{min-height:32px}.pill{min-height:42px}
-  #help{display:none}
+  #strip,#rstrip{height:56px}.tk{height:56px}.tk i{top:8px;height:32px}#needle,#needle2{height:42px}
+  #refl .hrow{margin-top:4px}.startrow{margin-top:0}
 }
 .fsbtn{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:44px;height:44px;border-radius:12px;border:0;background:var(--chip,var(--deep));color:var(--soft);display:grid;place-items:center;transition:opacity .9s cubic-bezier(.45,0,.25,1)}
 .fsbtn[hidden]{display:none}
@@ -137,15 +102,62 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 #howto .note{font-size:14px;color:var(--soft);margin:0 0 14px}
 #howto .pill{width:100%;background:var(--gold);color:#2a1d05;border-color:var(--gold);font-weight:700}
 .quiet #installrow{opacity:0;pointer-events:none}
-@media (max-height:820px){#app.inst{gap:7px}#app.inst #installbtn{min-height:38px}}
-@media (max-height:900px){#app.inst #help{display:none}}
+@media (max-height:820px){#app.inst #installbtn{min-height:38px}}
 @media (max-height:660px){#app.inst{gap:5px}}
 @media (max-height:600px){#app.inst{gap:4px}#app.inst #installbtn{min-height:34px;font-size:14px}}
+/* ---------- Start screen ---------- */
+main{gap:4px}
+.time{display:flex;flex-direction:column;align-items:center;line-height:.95;background:var(--chip,var(--bg));border-radius:18px;padding:2px 18px 4px}
+#mins,#rmins{background:none;padding:0;min-width:0;font-weight:200;letter-spacing:-.03em;line-height:.95;font-variant-numeric:tabular-nums}
+#mins{font-size:clamp(56px,11.5vh,92px)}
+#rmins{font-size:clamp(46px,9vh,74px)}
+.unit{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);line-height:1.4}
+#strip,#rstrip{width:min(100%,520px);height:62px;border-radius:14px;background:var(--chip,var(--bg))}
+.tk{width:36px;height:62px}
+.tk i{left:17px;top:10px;height:36px;background:var(--tick)}
+.tk span{display:none}
+#needle,#needle2{position:absolute;left:50%;width:3px;margin-left:-1.5px;border-radius:2px;top:4px;bottom:auto;height:48px;background:var(--gold)}
+#refl .hrow{width:min(100%,400px);margin-top:14px;padding:0 4px}
+.cap{font-size:15px;font-weight:400;color:var(--ink)}
+.reveal{display:grid;grid-template-rows:1fr;max-height:none;overflow:visible;transition:grid-template-rows .48s cubic-bezier(.22,.8,.24,1)}
+.reveal.hide{grid-template-rows:0fr;max-height:none;opacity:1}
+.reveal>.rin{min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;transition:opacity .36s ease,transform .48s cubic-bezier(.22,.8,.24,1)}
+.reveal.hide>.rin{opacity:0;transform:translateY(-10px)}
+.sw .knob::after{transition:transform .38s cubic-bezier(.3,1.35,.5,1)}
+.startrow{flex-direction:column;gap:0;margin-top:12px;width:100%}
+#go{width:100%;max-width:300px;min-height:60px;border-radius:20px;font-size:19px;color:var(--accink)}
+#bend{color:var(--accink)}
+#reset{min-height:36px;background:none}
+#chimes{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;width:min(100%,380px);max-width:380px;border:1.5px solid var(--track);border-radius:16px;overflow:hidden;background:var(--chip,var(--bg))}
+#chimes .snd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;border:0;background:none;font-size:12px;line-height:1.2;white-space:nowrap}
+#chimes .snd+.snd{border-left:1.5px solid var(--track)}
+#chimes .snd[aria-pressed=true]{background:var(--gold);color:var(--accink)}
+#chimes svg{width:22px;height:22px;flex:none}
+#looks{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,380px)}
+.card{position:relative;height:58px;border-radius:16px;overflow:hidden;border:2px solid var(--track);padding:0;text-align:left}
+.card[aria-pressed=true]{border-color:var(--gold)}
+.card svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:58%;display:block}
+#credits{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:4;margin:0 auto;max-width:440px;background:var(--deep);border:1.5px solid var(--track);border-radius:18px;padding:12px 16px 6px;text-align:left;font-size:13px;line-height:1.5;color:var(--soft)}
+#credits p{margin:0 0 8px}
+#credits a{color:var(--gold)}
+#help{color:var(--ink)}
+.quiet #credits{display:none}
+/* Shorter screens: everything a little more compact, so it all fits without scrolling. */
+@media (max-height:760px) and (orientation:portrait){
+  main{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:2px}
+  #mins{font-size:clamp(50px,10vh,92px)}#rmins{font-size:clamp(42px,8vh,74px)}
+  #strip,#rstrip{height:52px}.tk{height:52px}.tk i{top:8px;height:30px}#needle,#needle2{height:40px}
+  #refl .hrow{margin-top:6px;min-height:30px}
+  .startrow{margin-top:8px}#go{min-height:52px}#reset{min-height:32px}
+  #chimes .snd{min-height:48px}.card{height:50px}#looks{gap:8px}
+  .link{min-height:34px}
+}
 </style>
 </head>
 <body>
 <div id="flood" aria-hidden="true"><div id="stage">
-<div id="rbase"></div><canvas id="strokes"></canvas><canvas id="wcv"></canvas>
+<div id="rbase"></div><canvas id="wcv"></canvas>
+    <canvas id="strokes"></canvas>
 </div></div>
 <div id="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0"></div>
 <canvas id="home" aria-hidden="true"></canvas>
@@ -168,39 +180,41 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
   <div id="msg" aria-live="polite"></div>
   <div class="colA">
   <div class="ctl ruler">
-    <div class="hrow"><span class="cap">Share</span></div>
-    <span id="mins">3 min</span>
+    <div class="time"><span id="mins">3</span><span class="unit" id="minsu">minutes</span></div>
     <div id="strip" role="slider" tabindex="0" aria-label="Share length in minutes" aria-valuemin="0.5" aria-valuemax="60"><div id="rrow"></div><div id="needle"></div></div>
   </div>
   <div class="ctl ruler" id="refl">
-    <div class="hrow"><span class="cap" id="rlabel">Reflect</span><button class="sw" id="rsw" role="switch" aria-checked="false" aria-labelledby="rlabel"><span class="knob"></span></button></div>
-    <div class="reveal hide" id="rreveal">
-      <span id="rmins">1 min</span>
-      <div id="rstrip" role="slider" tabindex="0" aria-label="Reflection length in minutes" aria-valuemin="0.5" aria-valuemax="30"><div id="rrow2"></div><div id="needle2"></div></div>
-    </div>
+    <div class="hrow"><span class="cap" id="rlabel">Reflect after</span><button class="sw" id="rsw" role="switch" aria-checked="false" aria-labelledby="rlabel"><span class="knob"></span></button></div>
+    <div class="reveal hide" id="rreveal"><div class="rin">
+      <div class="time"><span id="rmins">1</span><span class="unit" id="rminsu">minute</span></div>
+      <div id="rstrip" role="slider" tabindex="0" aria-label="Reflection length in minutes" aria-valuemin="0.5" aria-valuemax="60"><div id="rrow2"></div><div id="needle2"></div></div>
+    </div></div>
   </div>
   </div>
   <div class="colB">
-  <div class="ctl">
+  <div class="ctl startrow">
     <button class="pill" id="go">Start share</button>
-    <button class="pill" id="reset">Reset</button>
+    <button class="link" id="reset">Reset</button>
   </div>
-  <div class="ctl" id="looks"></div>
-  <div class="ctl" id="chimes">
-    <button class="pill" data-c="bird"><span class="ll">Birdsong</span><span class="sl">Birds</span></button>
-    <button class="pill" data-c="short"><span class="ll">Short bowl</span><span class="sl">Bowl</span></button>
-    <button class="pill" data-c="long"><span class="ll">Long bowl</span><span class="sl">Long bowl</span></button>
-    <button class="pill" data-c="none"><span class="ll">No sound</span><span class="sl">Silent</span></button>
+  <div class="ctl" id="chimes" role="group" aria-label="Sound at the end">
+    <button class="snd" data-c="bird"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c3 0 5-1 7-4 1.5-2.4 3.5-4 6-4 1.8 0 3 1 3.6 2.2L22 9l-2.3.9c0 5-3.7 8.6-9 8.6-3 0-5.4-1.6-7.7-4.5z"/><circle cx="16.3" cy="8.3" r=".6" fill="currentColor"/><path d="M9 18.3 7.5 21M12.5 18.4 12 21"/></svg>Birdsong</button>
+    <button class="snd" data-c="short"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 11h17c0 4.4-3.8 8-8.5 8s-8.5-3.6-8.5-8z"/><path d="M9 19.5h6"/></svg>Short bowl</button>
+    <button class="snd" data-c="long"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 13h17c0 3.9-3.8 7-8.5 7s-8.5-3.1-8.5-7z"/><path d="M8 9.5c1-1 2-1 3 0s2 1 3 0 2-1 3 0M9 6c.8-.8 1.7-.8 2.5 0s1.7.8 2.5 0"/></svg>Long bowl</button>
+    <button class="snd" data-c="none"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 10l4 4M20 10l-4 4"/></svg>Silent</button>
   </div>
+  <div class="ctl" id="looks" role="group" aria-label="Colors"></div>
   <div class="ctl">
-    <button class="link" id="test">Test the sound</button>
-    <button class="link" id="credbtn" aria-expanded="false" aria-controls="credits">Sound credits</button>
+    <button class="link" id="credbtn" aria-expanded="false" aria-controls="credits">Credits</button>
   </div>
   <div class="ctl" id="installrow" hidden>
     <button class="pill" id="installbtn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Add to Home Screen</button>
   </div>
-  <div id="credits" class="small" hidden>Singing bowl, common blackbird and robin: BigSoundBank, CC0. Swainson’s thrush: B Whyte, XC893656. Hermit thrush: Aurélien Audevard, XC750449. Both from xeno-canto.org, CC BY-NC-SA 4.0, trimmed, faded and leveled.</div>
-  <p class="small" id="help">During a share, tap anywhere to pause, end, or add a minute.</p>
+  <div id="credits" hidden>
+    <p id="help">During a share, tap anywhere to pause, end, or add a minute.</p>
+    <p>Singing bowl, common blackbird and robin: BigSoundBank, CC0. Swainson’s thrush: B Whyte, XC893656. Hermit thrush: Aurélien Audevard, XC750449. Both from xeno-canto.org, CC BY-NC-SA 4.0, trimmed, faded and leveled.</p>
+    <p>Made for empathy practice. <a href="https://forms.gle/kM9CGDQbbX7BMYmg8" target="_blank" rel="noopener noreferrer">Send feedback</a> (a short form; no account needed).</p>
+    <button class="link" id="credclose">Close</button>
+  </div>
   </div>
 </main>
 <script>
@@ -251,14 +265,24 @@ function pickSound() {
 /* ---------- Color themes ---------- */
 
 const THEMES = [
-  { id: 'warm', name: 'Warm', bg: '#0f2a2e', pulse: '#9c3f2e', a: [222, 150, 70], top: [244, 206, 120], b: [229, 128, 100] },
-  { id: 'cool', name: 'Cool', bg: '#0c1c33', pulse: '#14285e', a: [40, 120, 160], top: [120, 196, 210], b: [70, 96, 170] }
+  // share: the water's colors [start of travel, leading edge] when the share begins, and
+  // by its end (it shifts over the last quarter). refl: the reflection's colors, and the
+  // breath color after a reflection. pulse: the breath color after a share alone.
+  // ui: the controls' own colors in this theme.
+  { id: 'warm', name: 'Warm', bg: '#0f2a2e', pulse: '#9c3f2e',
+    ui: { deep: '#14363b', track: '#2a5258', gold: '#e9b75c', accink: '#2a1d05', ink: '#eef3f1', soft: '#a9c2bf', tick: 'rgba(238,243,241,.72)' },
+    share: { start: [[229, 128, 100], [235, 159, 108]], end: [[222, 150, 70], [244, 206, 120]] },
+    refl: { c0: [196, 62, 30], c1: [222, 96, 48], pulse: '#ffba78', peak: 0.8 } },
+  { id: 'cool', name: 'Cool', bg: '#0c1c33', pulse: '#242266',
+    ui: { deep: '#132a48', track: '#264268', gold: '#1ab0c4', accink: '#03222a', ink: '#eef3f7', soft: '#9fb3cc', tick: 'rgba(230,240,248,.72)' },
+    share: { start: [[44, 146, 150], [72, 178, 174]], end: [[44, 146, 150], [72, 178, 174]] },
+    refl: { c0: [36, 34, 102], c1: [20, 12, 56], pulse: '#1ab0c4', peak: 0.8 } }
 ];
-const CREAM = [255, 248, 236];
 let look = load('shareLook') === 'cool' ? 'cool' : 'warm';
 const theme = () => THEMES.find(t => t.id === look) || THEMES[0];
 const rgb = c => `rgb(${c.join(',')})`;
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
 // Everything that carries the background color follows the theme, so the
 // edges of the screen (and Safari's bars, which sample them) always match.
@@ -267,6 +291,7 @@ function applyTheme() {
   root.style.setProperty('--bg', t.bg);
   root.style.setProperty('--chip', t.bg);
   root.style.setProperty('--pulse', t.pulse);
+  for (const k in t.ui) root.style.setProperty('--' + k, t.ui[k]);
   root.style.backgroundColor = t.bg;
   document.body.style.backgroundColor = t.bg;
   // Only on the website version: icon, manifest and browser color.
@@ -277,16 +302,11 @@ function applyTheme() {
   set('favicon', 'href', `icons/${t.id}-32.png`);
 }
 
-$('looks').innerHTML = THEMES.map(t => `
-  <button class="dot" data-l="${t.id}" aria-label="${t.name} colors">
-    <svg viewBox="0 0 120 120" aria-hidden="true">
-      <defs><linearGradient id="dg${t.id}" x1="0" y1="1" x2="0" y2="0">
-        <stop offset="0" stop-color="${rgb(t.a)}"/><stop offset="1" stop-color="${rgb(t.top)}"/>
-      </linearGradient></defs>
-      <rect width="120" height="120" fill="${t.bg}"/>
-      <path d="M0 64 C 25 52, 45 52, 60 64 S 95 76, 120 64 L120 120 L0 120Z" fill="url(#dg${t.id})"/>
-    </svg>
-  </button>`).join('');
+$('looks').innerHTML = THEMES.map(t => {
+  const w0 = rgb(t.share.start[0]), w1 = rgb(t.share.start[1]);
+  return `<button class="card" data-l="${t.id}" aria-label="${t.name} colors" style="background:${t.bg};color:${t.ui.ink}">
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 C20 4 40 6 60 13 S90 18 100 9 V40 H0Z" fill="${w1}"/><path d="M0 20 C25 13 45 16 65 21 S90 24 100 18 V40 H0Z" fill="${w0}"/></svg></button>`;
+}).join('');
 
 /* ---------- Lengths ---------- */
 
@@ -297,14 +317,14 @@ const steps = max => {
   for (let v = 5; v <= max; v++) list.push(v);
   return list;
 };
-const SHARE_STEPS = steps(60), REFLECT_STEPS = steps(30);
+const SHARE_STEPS = steps(60), REFLECT_STEPS = steps(60);
 const isStep = (v, max) => Number.isFinite(v) && v >= 0.5 && v <= max && Number.isInteger(v < 5 ? v * 2 : v);
 const nearest = (list, v) => list.reduce((best, x, i) => Math.abs(x - v) < Math.abs(list[best] - v) ? i : best, 0);
 const label = m => m < 1 ? '30 sec' : m % 1 ? `${Math.floor(m)}½ min` : `${m} min`;
 const spoken = m => m < 1 ? '30 seconds' : m % 1 ? `${Math.floor(m)} and a half minutes` : `${m} minute${m === 1 ? '' : 's'}`;
 
 let mins = isStep(+load('shareMins'), 60) ? +load('shareMins') : 3;
-let rmins = isStep(+load('shareRMins'), 30) ? +load('shareRMins') : 1;
+let rmins = isStep(+load('shareRMins'), 60) ? +load('shareRMins') : 1;
 let reflectOn = load('shareReflect') === '1';
 
 /* ---------- Timer state ---------- */
@@ -384,7 +404,7 @@ function makeRuler(strip, row, tickClass, stepPx, list, get, set) {
   const clamp = p => Math.max(0, Math.min(last * stepPx, p));
 
   row.innerHTML = list.map(v =>
-    `<div class="${tickClass}${v % 1 ? ' h' : ''}"><i></i>${v === 1 || v % 5 === 0 ? `<span>${v}</span>` : ''}</div>`
+    `<div class="${tickClass}${v % 1 ? ' h' : ''}"><i></i></div>`
   ).join('');
 
   function place(p, animate) {
@@ -448,7 +468,7 @@ function makeRuler(strip, row, tickClass, stepPx, list, get, set) {
 }
 
 const shareRuler = makeRuler($('strip'), $('rrow'), 'tk', 36, SHARE_STEPS, () => mins, setMins);
-const reflectRuler = makeRuler($('rstrip'), $('rrow2'), 'tk2', 30, REFLECT_STEPS, () => rmins, setRMins);
+const reflectRuler = makeRuler($('rstrip'), $('rrow2'), 'tk', 36, REFLECT_STEPS, () => rmins, setRMins);
 
 /* ---------- The rising color ---------- */
 
@@ -463,7 +483,7 @@ const reflectRuler = makeRuler($('rstrip'), $('rrow2'), 'tk2', 30, REFLECT_STEPS
 
 const F = id => $(id);
 const wcv = F('wcv'), wx = wcv.getContext('2d');
-const fl = { W: 0, H: 0, w: 0, h: 0, dpr: 1, strokeKey: '', colorKey: '', grad: null, gradKey: '', band: null, raf: 0 };
+const fl = { W: 0, H: 0, w: 0, h: 0, dpr: 1, strokeKey: '', colorKey: '', gradKey: '', band: null, raf: 0, ticks: [], off: null };
 
 // Sizes the layers for the screen. Returns true if the size changed.
 function layout() {
@@ -481,30 +501,23 @@ function layout() {
   return true;
 }
 
-// Faint brush strokes: every 30 s up to 5 min, every minute up to 20, then every 5.
+// Tick marks: every 30 s up to 5 min, every minute up to 20, then every 5. They are drawn
+// with the water (see drawWater), so they can change color as the water covers them.
 function drawStrokes() {
   const m = total() / 60000, every = m <= 5 ? 30 : m <= 20 ? 60 : 300;
   const n = Math.max(1, Math.round(m * 60 / every)), key = `${n} ${fl.w} ${fl.h}`;
   if (key === fl.strokeKey) return;
-  fl.strokeKey = key;
-  const cv = F('strokes'), x = cv.getContext('2d'), w = cv.width, h = cv.height, lw = Math.max(1.5, 1.8 * fl.dpr);
-  x.clearRect(0, 0, w, h);
-  for (let i = 1; i < n; i++) {
-    const g = x.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.3)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.beginPath(); x.ellipse(w / 2, h * (1 - i / n), w * 0.42, lw, 0, 0, 7); x.fill();
-  }
+  fl.strokeKey = key; fl.ticks = [];
+  for (let i = 1; i < n; i++) fl.ticks.push(i / n);
+  fl.gradKey = '';   // repaint everything, marks included, on the next draw
 }
 
 // Water colors for the current phase and theme. "late" is the slightly deeper
 // color the share fades to over its last quarter.
 function waterColors() {
-  const th = theme(), shareTop = mix(th.top, th.b, 0.6);
-  if (phase === 'reflect') {
-    const top = mix(shareTop, CREAM, 0.5);
-    return { c0: mix(th.b, CREAM, 0.4), c1: top, back: top, base: [th.b, shareTop] };
-  }
-  return { c0: th.a, c1: th.top, l0: th.b, l1: shareTop, back: th.top };
+  const th = theme(), S = th.share;
+  if (phase === 'reflect') return { c0: th.refl.c0, c1: th.refl.c1, base: S.end };
+  return { c0: S.start[0], c1: S.start[1], l0: S.end[0], l1: S.end[1] };
 }
 function paintColors() {
   const c = waterColors(), key = look + phase;
@@ -515,47 +528,121 @@ function paintColors() {
   rb.style.display = c.base ? 'block' : 'none';
 }
 
+// Three solid waves, back to front. The back ones take the water's color blended toward
+// what lies behind (k). Each edge is one simple wave: height a (share of the screen's length),
+// length L (screen widths), period s (seconds).
+// phase: when in the cycle each wave surges; lead: how far it runs ahead of the front wave.
+const WAVES = [
+  { k: 0.55, a: 0.02, L: 2.4, s: 30, phase: 0, lead: 0.55, still: 0.014 },
+  { k: 0.28, a: 0.017, L: 1.4, s: 21, phase: 1 / 3, lead: 0.25, still: 0.007 },
+  { k: 0, a: 0.0155, L: 0.95, s: 14, phase: 2 / 3, lead: 0, still: 0 }
+];
+// From 3 minutes up, the waves roll in one after another: a new wave every 9 s, each surge
+// moving the water at most 3% of the screen (the rest of the progress flows steadily, so the
+// water never stops or slips back). It starts softly, peaks early and settles slowly.
+const STAGE = { from: 180, every: 9, jump: 0.03, settle: 0.62 };
+const surgeCurve = x => x * x * (6 - 8 * x + 3 * x * x);
+function wavePositions(p, run, T, taper) {
+  const len = T / 1000;
+  if (len < STAGE.from) return WAVES.map(w => Math.min(1, p + w.still * taper));
+  const P = STAGE.every * 3, sec = run / 1000, A = Math.min(STAGE.jump, P / len);
+  const pos = WAVES.map(w => {
+    const tk = Math.floor((sec - w.phase * P) / P) * P + w.phase * P, f = (sec - tk) / P;
+    const e = f < STAGE.settle ? surgeCurve(f / STAGE.settle) : 1;
+    return p + (A * (e - f) + w.lead * A) * taper;
+  });
+  // Keep the wave front compact: tighter on shorter shares, and closing up over the last third.
+  const front = pos[WAVES.length - 1], size = 0.02 + 0.06 * Math.min(1, Math.max(0, (len - 60) / 540));
+  const close = p < 0.67 ? 1 : 0.15 + 0.85 * (1 - (p - 0.67) / 0.33), scale = Math.min(1, size / (A * 1.2)) * close;
+  return pos.map(v => Math.max(0, Math.min(1, front + (v - front) * scale)));
+}
+
 // Draws the water. With full = false, only the band around the waterline
 // (this frame's and the last frame's) is cleared and redrawn.
 function drawWater(t, full) {
-  const W = wcv.width, H = wcv.height, T = total(), run = ran(), p = Math.min(1, run / T);
-  if (state === 'ready' || p <= 0) { wx.clearRect(0, 0, W, H); fl.band = null; return; }
-  const c = waterColors();
-  const late = c.l0 ? Math.round(Math.max(0, (p - 0.75) / 0.25) * 64) / 64 : 0;   // 64 steps: each under one shade
-  const gradKey = `${look} ${phase} ${late} ${H}`;
+  const W = wcv.width, H = wcv.height, T = total(), sx = F('strokes').getContext('2d');
+  // Time is read from the frame clock while a share runs, so the water moves in even steps
+  // with the screen's refresh. Paused, it stays exactly where it stopped (ripples included).
+  let run = ran();
+  if (state === 'running') { if (fl.off == null) fl.off = now() - performance.now(); run = Math.max(0, elapsed + t + fl.off - t0); }
+  const p = Math.min(1, run / T);
+  if (state === 'ready' || p <= 0) { wx.clearRect(0, 0, W, H); sx.clearRect(0, 0, W, H); fl.band = null; return; }
+  const c = waterColors(), th = theme(), bg = hexRGB(th.bg);
+  // The share deepens over its last quarter, if its colors change at all (64 steps, each under one shade).
+  const shifts = c.l0 && (String(c.l0) !== String(c.c0) || String(c.l1) !== String(c.c1));
+  const late = shifts ? Math.round(Math.max(0, (p - 0.75) / 0.25) * 64) / 64 : 0;
+  const gradKey = `${look} ${phase} ${late} ${H} ${fl.strokeKey}`;
   if (gradKey !== fl.gradKey) {
     fl.gradKey = gradKey; full = true;
-    const g = wx.createLinearGradient(0, H, 0, 0);
-    g.addColorStop(0, rgb(c.l0 ? mix(c.c0, c.l0, late) : c.c0));
-    g.addColorStop(1, rgb(c.l0 ? mix(c.c1, c.l1, late) : c.c1));
-    fl.grad = g;
+    const c0 = shifts ? mix(c.c0, c.l0, late) : c.c0, c1 = shifts ? mix(c.c1, c.l1, late) : c.c1;
+    const behind = c.base || [bg, bg];
+    fl.grads = WAVES.map(w => {
+      const g = wx.createLinearGradient(0, H, 0, 0);
+      g.addColorStop(0, rgb(mix(c0, behind[0], w.k))); g.addColorStop(1, rgb(mix(c1, behind[1], w.k)));
+      return g;
+    });
   }
   // Waves build over the first 15 s and settle over the last 15 s.
   const ramp = Math.min(15000, T / 4), taper = Math.max(0, Math.min(1, run / ramp, (T - run) / ramp));
-  const time = reducedMotion.matches ? 0 : t, level = H * (1 - p);
-  const ab = 0.03 * H * taper, up = 0.025 * H * taper, af = 0.02 * H * taper, pad = 3 * fl.dpr;
-  const band = [level - up - ab - pad, level + Math.max(ab - up, af) + pad];
-  let y0 = 0, y1 = H;
-  if (!full && fl.band) { y0 = Math.max(0, Math.floor(Math.min(band[0], fl.band[0]))); y1 = Math.min(H, Math.ceil(Math.max(band[1], fl.band[1]))); }
+  const time = reducedMotion.matches ? 0 : run / 1000, pad = 3 * fl.dpr;
+  const pos = wavePositions(p, run, T, taper);
+  const crest = Math.max(...WAVES.map(w => w.a)) * H * taper;
+  const band = [H * (1 - Math.max(...pos)) - crest - pad, H * (1 - Math.min(...pos)) + crest + pad];
+  let y0, y1;
+  if (full || !fl.band) {
+    // Below the band only the front wave shows, so one fill repaints all of it.
+    y0 = Math.max(0, Math.floor(band[0])); y1 = Math.min(H, Math.ceil(band[1]));
+    wx.clearRect(0, 0, W, H);
+    wx.fillStyle = fl.grads[WAVES.length - 1]; wx.fillRect(0, y1, W, H - y1);
+  } else {
+    y0 = Math.max(0, Math.floor(Math.min(band[0], fl.band[0]))); y1 = Math.min(H, Math.ceil(Math.max(band[1], fl.band[1])));
+  }
   fl.band = band;
 
-  // A wave traveling left to right: height a, length L (screen widths), period s (seconds), lifted by lift.
-  const wave = (a, L, s, lift) => {
-    wx.beginPath(); wx.moveTo(0, H);
-    for (let i = 0; i <= 64; i++) {
-      const px = W * i / 64;
-      wx.lineTo(px, level - lift + a * Math.sin(2 * Math.PI * px / (L * W) - 2 * Math.PI * time / (s * 1000)));
+  // One wave's edge, closed down to the bottom (or up to the top).
+  const edge = (x, i, up) => {
+    const w = WAVES[i], level = H * (1 - pos[i]), a = w.a * H * taper;
+    x.beginPath(); x.moveTo(0, up ? 0 : H);
+    for (let k = 0; k <= 64; k++) {
+      const px = W * k / 64;
+      x.lineTo(px, level + a * Math.sin(2 * Math.PI * px / (w.L * W) - 2 * Math.PI * time / w.s + i * 1.7));
     }
-    wx.lineTo(W, H); wx.closePath();
+    x.lineTo(W, up ? 0 : H); x.closePath();
   };
   wx.save();
   wx.beginPath(); wx.rect(0, y0, W, y1 - y0); wx.clip();
   wx.clearRect(0, y0, W, y1 - y0);
-  wave(ab, 2.2, 18, up);                                     // pale back roll
-  wx.fillStyle = rgb(c.back); wx.globalAlpha = 0.32; wx.fill(); wx.globalAlpha = 1;
-  wave(af, 1.6, 10, 0);                                      // front swell
-  wx.fillStyle = fl.grad; wx.fill();
+  WAVES.forEach((w, i) => { edge(wx, i); wx.fillStyle = fl.grads[i]; wx.fill(); });
   wx.restore();
+
+  // Tick marks show the color of what the water covered: on the bare background they are
+  // light; under the share they take the background color; during a reflection they take the
+  // background color on the share, and the share's color once the reflection covers them.
+  // A mark crossing the front wave is split along its edge.
+  const S = th.share, refl = phase === 'reflect';
+  const above = refl ? [bg, 0.85] : [[255, 255, 255], 0.3];
+  const under = q => refl ? [mix(S.end[0], S.end[1], q), 0.85] : [bg, 0.85];
+  const lw = Math.max(1.5, 1.8 * fl.dpr), front = WAVES.length - 1;
+  const mark = (y, [col, a]) => {
+    const g = sx.createLinearGradient(0, 0, W, 0), cs = col.join(',');
+    g.addColorStop(0, `rgba(${cs},0)`); g.addColorStop(0.5, `rgba(${cs},${a})`); g.addColorStop(1, `rgba(${cs},0)`);
+    sx.fillStyle = g; sx.beginPath(); sx.ellipse(W / 2, y, W * 0.42, lw, 0, 0, 7); sx.fill();
+  };
+  const ty0 = full ? 0 : y0, ty1 = full ? H : y1;
+  sx.save();
+  sx.beginPath(); sx.rect(0, ty0, W, ty1 - ty0); sx.clip();
+  sx.clearRect(0, ty0, W, ty1 - ty0);
+  for (const q of fl.ticks) {
+    const y = H * (1 - q);
+    if (y < ty0 - lw - 1 || y > ty1 + lw + 1) continue;
+    if (y + lw < band[0]) mark(y, above);
+    else if (y - lw > band[1]) mark(y, under(q));
+    else {
+      sx.save(); edge(sx, front, true); sx.clip(); mark(y, above); sx.restore();
+      sx.save(); edge(sx, front, false); sx.clip(); mark(y, under(q)); sx.restore();
+    }
+  }
+  sx.restore();
   // The water fades in gently at the start of each phase.
   const f = Math.min(1, run / 3500);
   wcv.style.opacity = f >= 1 ? '' : (f * f * (3 - 2 * f)).toFixed(3);
@@ -571,7 +658,7 @@ function frame(t) {
 function buildFlood() {
   cancelAnimationFrame(fl.raf); fl.raf = 0;
   layout(); drawStrokes(); paintColors();
-  fl.band = null;
+  fl.band = null; fl.off = null;
   drawWater(performance.now(), true);
   if (state === 'running') fl.raf = requestAnimationFrame(frame);
 }
@@ -671,8 +758,10 @@ function showAll() {
     el.setAttribute('aria-valuenow', m);
     el.setAttribute('aria-valuetext', spoken(m));
   }
-  $('mins').textContent = label(mins);
-  $('rmins').textContent = label(rmins);
+  const num = m => m < 1 ? '30' : m % 1 ? `${Math.floor(m)}½` : String(m);
+  const unit = m => m < 1 ? 'seconds' : m === 1 ? 'minute' : 'minutes';
+  $('mins').textContent = num(mins); $('minsu').textContent = unit(mins);
+  $('rmins').textContent = num(rmins); $('rminsu').textContent = unit(rmins);
   $('rsw').setAttribute('aria-checked', reflectOn);
   $('rsw').disabled = lock;
   $('rreveal').classList.toggle('hide', !reflectOn);
@@ -703,6 +792,7 @@ function phaseEnd() {
   elapsed = total(); state = 'done'; persist();
   announce('Time is up. Tap anywhere to return.');
   controls(false); ring(); unwake(); clearTimeout(quietT); app.classList.add('quiet');
+  F('strokes').classList.remove('on');   // the tick marks fade out before the breath begins
   showRippleLater(); say(''); $('go').textContent = 'Next share';
   buildFlood(); showAll();
 }
@@ -725,6 +815,7 @@ async function start() {
   } else announce('Resumed.');
   state = 'running'; t0 = now(); persist();
   $('go').textContent = 'Pause'; say('');
+  F('flood').classList.remove('hold');
   wake(); quiet(true); showAll(); buildFlood(); scheduleEnd();
 }
 
@@ -733,7 +824,7 @@ function pause() {
   controls(false); clearTimeout(endT);
   elapsed += now() - t0; state = 'paused'; persist();
   buildFlood(); showAll(); $('go').textContent = 'Resume'; say('Paused');
-  unwake(); quiet(false);
+  unwake(); quiet(false); F('flood').classList.add('hold');
 }
 
 function reset() {
@@ -741,6 +832,7 @@ function reset() {
   clearTimeout(rippleT); breathStop();
   clearTimeout(endT); controls(false); persist();
   say(''); $('go').textContent = 'Start share';
+  F('flood').classList.remove('hold');
   unwake(); quiet(false); buildFlood(); showAll();
 }
 
@@ -755,11 +847,11 @@ function restore() {
     if (!r || typeof r !== 'object' || !['running', 'paused'].includes(r.state) || !isStep(r.mins, 60)) return;
     const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
     mins = r.mins; extra = num(r.extra, 0, 7200000);
-    if (r.phase === 'reflect' && isStep(r.rmins, 30)) { phase = 'reflect'; rmins = r.rmins; }
+    if (r.phase === 'reflect' && isStep(r.rmins, 60)) { phase = 'reflect'; rmins = r.rmins; }
     // A share that was running keeps counting the time the page was away.
     elapsed = num(r.elapsed, 0, total()) + (r.state === 'running' ? num(now() - num(r.t0, 0, now()), 0, total()) : 0);
     if (elapsed >= total()) { elapsed = total(); state = 'done'; $('go').textContent = 'Next share'; }
-    else { state = 'paused'; $('go').textContent = 'Resume'; say('Paused'); }
+    else { state = 'paused'; $('go').textContent = 'Resume'; say('Paused'); F('flood').classList.add('hold'); }
     persist();
   } catch (e) {}
 }
@@ -788,52 +880,93 @@ const bezier = (x1, y1, x2, y2) => t => {
   for (let k = 0; k < 24; k++) { u = (lo + hi) / 2; const x = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u; if (x < t) lo = u; else hi = u; }
   return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
 };
-const spreadCurve = bezier(0.5, 0.05, 0.55, 0.95), comeOn = bezier(0, 0, 0.58, 1), deepen = bezier(0.45, 0, 0.9, 0.6);
+const spreadCurve = bezier(0.5, 0.05, 0.55, 0.95);
 const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const noise = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 // The shape at tau seconds into a breath, sized for a screen whose largest ring is gmax.
-function breathShape(tau, n, gmax) {
+function breathShape(tau, n, gmax, peak) {
   const B = BREATH, cycle = B.inS + B.outS, k = gmax / 104, r0 = Math.min(42, 25 * k);
   if (tau < 0 || tau > cycle + B.overlap) return null;
   let G, soft, open = 0, a, asp, rot, wob;
   if (tau < B.inS) {                                   // breath in: comes on, then keeps deepening
     let s;
-    if (tau < 0.8) { const q = comeOn(tau / 0.8); s = 1.18 - 0.1 * q; a = 0.24 * q; }
-    else { const q = deepen((tau - 0.8) / (B.inS - 0.8)); s = 1.08 - 0.22 * q; a = 0.24 + 0.44 * q; }
-    a *= B.peak / 0.68; G = r0 * s; soft = 0.2 * G * B.soft; asp = 1.3; rot = -12; wob = 0.018;
+    // One continuous curve each: it comes on, then keeps darkening; it draws in smoothly.
+    const x = tau / B.inS;
+    s = 1.18 - 0.32 * (1 - Math.cos(Math.PI * x)) / 2;
+    a = peak * (0.32 * (1 - Math.pow(1 - x, 3)) + 0.68 * Math.pow(x, 1.7));
+    G = r0 * s; soft = 0.2 * G * B.soft; asp = 1.3; rot = -12; wob = 0.018;
   } else {                                             // breath out: opens into a spreading ring
     const t = tau - B.inS, q = Math.min(1, t / B.outS), out = B.outS + B.overlap;
     G = r0 * 0.86 + (gmax - r0 * 0.86) * spreadCurve(q);
     open = smooth(t / B.open);
     soft = ((0.2 * r0 * 0.86) * (1 - open) + (2.5 * k + 0.14 * G * (0.35 + 0.65 * q)) * open) * B.soft;
-    a = B.peak * Math.pow(1 - smooth((t - 0.6) / (out - 0.6)), 1.1);
+    a = peak * Math.pow(1 - smooth((t - 0.6) / (out - 0.6)), 1.1);
     asp = 1.3 - 0.25 * smooth(t / 2.5); rot = -12 + 14 * q; wob = 0.018 + 0.05 * smooth(q * 1.4);
   }
   return { G, soft, open, a, asp, rot: rot + (noise(n * 3.1) - 0.5) * 30, wob: wob * B.wobble, n, band: Math.max(4 * k, 0.08 * G) };
 }
-function blobPath(p, r, s, t) {
-  const sd = s.n * 7.3, p1 = noise(sd + 1) * 6.28, p2 = noise(sd + 2) * 6.28, p3 = noise(sd + 3) * 6.28;
-  for (let i = 0; i <= 96; i++) {
-    const th = i / 96 * Math.PI * 2;
-    const d = 1 + s.wob * (0.55 * Math.sin(2 * th + p1 + t * 0.35) + 0.35 * Math.sin(3 * th + p2 - t * 0.28) + 0.22 * Math.sin(5 * th + p3 + t * 0.5));
+// The breath's edge, inside and out, is irregular and softly frayed, like ink on wet paper:
+// many ripples of random size, place and drift, so no repeating pattern shows.
+const rippleSets = {};
+function ripples(seed) {
+  if (rippleSets[seed]) return rippleSets[seed];
+  let z = Math.floor(seed * 9301 + 49297) % 233280 || 7;
+  const r = () => { z = (z * 9301 + 49297) % 233280; return z / 233280; };
+  const L = [];
+  for (let k = 2; k <= 26; k++) L.push({ k, amp: (0.25 + r()) / Math.pow(k, k < 6 ? 0.6 : 0.75), ph: r() * 6.283, sp: (r() - 0.5) * (k < 6 ? 0.7 : 1.4), low: k < 6 });
+  const sum = lowPart => L.filter(l => l.low === lowPart).reduce((a, l) => a + l.amp, 0), nl = sum(true), nh = sum(false);
+  L.forEach(l => { l.amp /= (l.low ? nl : nh) * 0.5; });
+  return (rippleSets[seed] = L);
+}
+function inkPath(p, r, s, t, rough, seed) {
+  const L = ripples(seed);
+  for (let i = 0; i <= 200; i++) {
+    const th = i / 200 * Math.PI * 2;
+    let lo = 0, hi = 0;
+    for (const l of L) { const v = l.amp * Math.sin(l.k * th + l.ph + t * l.sp); if (l.low) lo += v; else hi += v; }
+    const d = 1 + s.wob * lo + rough * hi;
     i ? p.lineTo(Math.cos(th) * r * d, Math.sin(th) * r * d) : p.moveTo(Math.cos(th) * r * d, Math.sin(th) * r * d);
   }
   p.closePath();
 }
+const INK = { rough: 0.05, layers: [{ sc: 1, bl: 0.75, al: 0.62, dt: 0, spd: 1 }, { sc: 1.04, bl: 1.35, al: 0.38, dt: 1.9, spd: 0.8 }, { sc: 0.95, bl: 0.4, al: 0.42, dt: 3.7, spd: 1.25 }] };
+const CENTER = [{ sc: 1, bl: 0.9, al: 1, dt: 7.1, spd: 0.9 }, { sc: 1.05, bl: 1.5, al: 0.55, dt: 9.4, spd: 1.2 }];
+// Shapes are drawn far off the canvas; only their blurred shadows land in view.
+const OFF = 100000;
+function placeShape(x, s, cx, cy, dpr, off) {
+  x.setTransform(dpr, 0, 0, dpr, off, 0);
+  x.translate(cx, cy); x.rotate(s.rot * Math.PI / 180); x.scale(1, s.asp);
+}
 function drawBreathShape(x, s, cx, cy, dpr, color, t) {
   if (!s || s.a <= 0.003) return;
-  const R = s.G - s.soft * 0.5, inner = s.open * Math.max(0, R - s.band), OFF = 100000;
-  // The shape is drawn far off the canvas; only its blurred shadow lands in view.
-  x.setTransform(dpr, 0, 0, dpr, -OFF, 0);
-  x.translate(cx, cy); x.rotate(s.rot * Math.PI / 180); x.scale(1, s.asp);
-  x.shadowOffsetX = OFF; x.shadowBlur = Math.max(1, s.soft * 1.1 * dpr);
-  x.shadowColor = `rgba(${color.join(',')},${s.a.toFixed(3)})`;
-  x.fillStyle = '#000';
-  x.beginPath(); blobPath(x, R, s, t);
-  if (inner > 0.5) { blobPath(x, inner, s, t); x.fill('evenodd'); } else x.fill();
+  const R = s.G - s.soft * 0.5, rough = INK.rough * (0.45 + 0.55 * Math.min(1, s.open * 1.5));
+  x.fillStyle = '#000'; x.shadowOffsetX = OFF;
+  // Three slightly different translucent layers, like ink pooling unevenly.
+  for (const l of INK.layers) {
+    placeShape(x, s, cx, cy, dpr, -OFF);
+    x.shadowBlur = Math.max(1, s.soft * l.bl * dpr);
+    x.shadowColor = `rgba(${color.join(',')},${(s.a * l.al).toFixed(3)})`;
+    x.beginPath(); inkPath(x, R * l.sc, s, t * l.spd + l.dt, rough, s.n * 13.7 + l.dt * 3.3); x.fill();
+  }
+  // Opening: the middle starts wide and faint and clears as the ring forms, with the same
+  // frayed edge inside, so nothing small ever shows in the center.
+  if (s.open > 0.002) {
+    const full = Math.max(0, R - s.band - s.soft * 1.1), start = Math.min(full, R * 0.55), inner = start + (full - start) * s.open;
+    const k = Math.min(1, s.open * 1.15);
+    if (inner >= 0.5) {
+      x.globalCompositeOperation = 'destination-out';
+      for (const l of CENTER) {
+        placeShape(x, s, cx, cy, dpr, -OFF);
+        x.shadowBlur = Math.max(1, s.soft * l.bl * dpr);
+        x.shadowColor = `rgba(0,0,0,${(k * l.al).toFixed(3)})`;
+        x.beginPath(); inkPath(x, inner * l.sc, s, t * l.spd + l.dt, INK.rough * 1.1, s.n * 13.7 + l.dt * 3.3); x.fill();
+      }
+      x.globalCompositeOperation = 'source-over';
+    }
+  }
+  x.shadowColor = 'transparent'; x.shadowOffsetX = 0;
 }
-const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function breathFrame(now) {
   const cv = $('home'), dpr = Math.min(2, devicePixelRatio || 1);
   const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
@@ -841,9 +974,11 @@ function breathFrame(now) {
   const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
   const cycle = BREATH.inS + BREATH.outS, still = reducedMotion.matches;
   const t = still ? BREATH.inS + 1.2 : (now - breath.t0) / 1000, ph = t % cycle, n = Math.floor(t / cycle);
-  const w = W / dpr, h = H / dpr, gmax = 0.53 * Math.min(w, h), color = hexRGB(theme().pulse);
-  drawBreathShape(x, breathShape(ph + cycle, n - 1, gmax), w / 2, h / 2, dpr, color, t);
-  drawBreathShape(x, breathShape(ph, n, gmax), w / 2, h / 2, dpr, color, t);
+  // After a reflection, the breath takes the reflection's own color, if the theme has one.
+  const th = theme(), after = phase === 'reflect' ? th.refl : null;
+  const w = W / dpr, h = H / dpr, gmax = 0.53 * Math.min(w, h), color = hexRGB(after ? after.pulse : th.pulse), peak = after ? after.peak : BREATH.peak;
+  drawBreathShape(x, breathShape(ph + cycle, n - 1, gmax, peak), w / 2, h / 2, dpr, color, t);
+  drawBreathShape(x, breathShape(ph, n, gmax, peak), w / 2, h / 2, dpr, color, t);
   x.shadowColor = 'transparent';
   breath.raf = still ? 0 : requestAnimationFrame(breathFrame);
 }
@@ -877,8 +1012,10 @@ document.addEventListener('pointerdown', e => {
   if (state === 'done') { swallowT = now(); reset(); }
   else if (state === 'running' && !e.target.closest('#bar')) controls(true);
 });
+// Every tap in the moment after that return tap is ignored too, so a quick double or triple
+// tap can't land on Start share and begin a new share by accident.
 document.addEventListener('click', e => {
-  if (swallowT && now() - swallowT < 800) { e.stopPropagation(); e.preventDefault(); }
+  if (swallowT && now() - swallowT < 800) { e.stopPropagation(); e.preventDefault(); return; }
   swallowT = 0;
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && state === 'running') pause(); });
@@ -889,14 +1026,15 @@ onTap('reset', reset);
 onTap('bpause', pause);
 onTap('bend', reset);
 onTap('bplus', () => { if (state !== 'running') return; extra += 60000; persist(); buildFlood(); scheduleEnd(); controls(true); });
-onTap('test', () => { ring(); unlock(); prepareWebAudio(); });
-onTap('credbtn', () => { const c = $('credits'), open = c.hidden; c.hidden = !open; $('credbtn').setAttribute('aria-expanded', open); });
+const showCredits = open => { $('credits').hidden = !open; $('credbtn').setAttribute('aria-expanded', open); };
+onTap('credbtn', () => showCredits($('credits').hidden));
+onTap('credclose', () => showCredits(false));
 onTap('rsw', () => {
   if (locked()) return;
   reflectOn = !reflectOn; save('shareReflect', reflectOn ? '1' : '0');
   if (state === 'done') reset();
   showAll();
-  if (reflectOn) setTimeout(() => reflectRuler.place(null), 50);   // after it unfolds
+  if (reflectOn) reflectRuler.place(null);
 });
 $('looks').onclick = e => {
   const b = e.target.closest('[data-l]'); if (!b) return;

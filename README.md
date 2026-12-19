@@ -2,17 +2,17 @@
 
 A gentle, silent visual timer for empathy shares and listening circles.
 
-Set a length with the sideways ruler, press Start share, and the screen slowly fills with a gently rolling tide of color. There are no numbers and no ticking, and faint brush strokes mark the time as it passes. When time is up, one short birdsong or a singing bowl plays once (or nothing, with Silent), the color stays, and a soft shape breathes in the middle of the screen: a fingertip gathers, then opens into a ring that spreads out. Many people find it prompts a breath of their own. Tap anywhere to return.
+Set a length with the sideways ruler, press Start share, and the screen slowly fills with a gently rolling tide of color: three soft waves that roll in one after another on longer shares. There are no numbers and no ticking; faint marks show the time passing, changing color as the water covers them. When time is up, one short birdsong or a singing bowl plays once (or nothing, with Silent), the color stays, and a soft shape breathes in the middle of the screen: a fingertip gathers, then opens into a ring that spreads out. Many people find it prompts a breath of their own. Tap anywhere to return.
 
-Turn on **Reflect** to follow each share with a shorter reflection time for the listener, shown as a lighter tide.
+Turn on **Reflect after** to follow each share with a reflection time for the listener (up to 60 minutes, like the share), shown as a second tide in its own color.
 
 ## Tips for facilitators
 
 - Prop the phone or tablet so its screen faces the person sharing. The rising color is meant for them; nobody needs to watch a clock.
-- Turn the media volume up before the circle starts, and tap **Test the sound** to check. The sound plays even with the ringer switched off.
-- Use **Reflect** for empathy pairs: the speaker shares, then the listener reflects back what they heard.
+- Turn the media volume up before the circle starts, and tap a sound to hear it. The sound plays even with the ringer switched off.
+- Use **Reflect after** for empathy pairs: the speaker shares, then the listener reflects back what they heard.
 - Pick **Silent** when any sound feels like too much; the color and the breathing shape still mark the end.
-- During a share, tap anywhere to pause, end, or add a minute. To change the time while paused, drag a ruler twice.
+- During a share, tap anywhere to pause, end, or add a minute. Pausing returns to the menu; to change the time while paused, drag a ruler twice.
 - The screen stays awake during a share. If it ever dims, set Auto-Lock to Never for the session.
 - On a phone turned sideways, the color fills from left to right.
 
@@ -59,8 +59,8 @@ Phones pick up the new version the next time the timer is opened with a connecti
 - **Swainson's thrush:** B Whyte, [XC893656](https://xeno-canto.org/893656), from xeno-canto. Licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 - **Hermit thrush:** Aurélien Audevard, [XC750449](https://xeno-canto.org/750449), from xeno-canto. Licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
-The thrush clips were trimmed, faded and leveled for this timer. Because of their license, those clips are shared under the same CC BY-NC-SA 4.0 license and may not be used commercially. Credits also appear in the timer under **Sound credits**.
+The thrush clips were trimmed, faded and leveled for this timer. Because of their license, those clips are shared under the same CC BY-NC-SA 4.0 license and may not be used commercially. Credits also appear in the timer under **Credits**, along with a link to send feedback (a short form; no account needed).
 
 Font: each phone's own built-in font, so the timer loads nothing from other sites.
 
-Privacy: the timer collects nothing and loads nothing from other sites. Its only memory is the chosen length, color, sound and reflect setting, saved in each person's own browser. It also tells browsers not to share where visitors came from.
+Privacy: the timer collects nothing and loads nothing from other sites (the feedback link only opens a form if someone taps it). Its only memory is the chosen length, color, sound and reflect setting, saved in each person's own browser. It also tells browsers not to share where visitors came from.
