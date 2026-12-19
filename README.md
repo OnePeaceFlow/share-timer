@@ -59,7 +59,7 @@ Phones pick up the new version the next time the timer is opened with a connecti
 - **Swainson's thrush:** B Whyte, [XC893656](https://xeno-canto.org/893656), from xeno-canto. Licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 - **Hermit thrush:** Aurélien Audevard, [XC750449](https://xeno-canto.org/750449), from xeno-canto. Licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
-The thrush clips were trimmed, faded and leveled for this timer. Because of their license, those clips are shared under the same CC BY-NC-SA 4.0 license and may not be used commercially. Credits also appear in the timer under **Credits**, along with a link to send feedback (a short form; no account needed).
+The thrush clips were trimmed, faded and leveled for this timer. Because of their license, those clips are shared under the same CC BY-NC-SA 4.0 license and may not be used commercially. Credits also appear in the timer under **More info**, along with how the time marks work and a link to send feedback (a short form; no account needed).
 
 Font: each phone's own built-in font, so the timer loads nothing from other sites.
 

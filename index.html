@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-g3zkyYzMqXsFQOAjETT362VEnzxt91XB6cPh3Es/lrg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-6MTnxHTRXgx5OszAzCfsaSofFIIqUbPKVMpaYqP/PxE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A gentle, silent visual timer for empathy shares and listening circles.">
@@ -140,7 +140,7 @@ main{gap:4px}
 #credits{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:4;margin:0 auto;max-width:440px;background:var(--deep);border:1.5px solid var(--track);border-radius:18px;padding:12px 16px 6px;text-align:left;font-size:13px;line-height:1.5;color:var(--soft)}
 #credits p{margin:0 0 8px}
 #credits a{color:var(--gold)}
-#help{color:var(--ink)}
+#credits .howto{color:var(--ink)}
 .quiet #credits{display:none}
 /* Shorter screens: everything a little more compact, so it all fits without scrolling. */
 @media (max-height:760px) and (orientation:portrait){
@@ -204,13 +204,14 @@ main{gap:4px}
   </div>
   <div class="ctl" id="looks" role="group" aria-label="Colors"></div>
   <div class="ctl">
-    <button class="link" id="credbtn" aria-expanded="false" aria-controls="credits">Credits</button>
+    <button class="link" id="credbtn" aria-expanded="false" aria-controls="credits">More info</button>
   </div>
   <div class="ctl" id="installrow" hidden>
     <button class="pill" id="installbtn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Add to Home Screen</button>
   </div>
   <div id="credits" hidden>
-    <p id="help">During a share, tap anywhere to pause, end, or add a minute.</p>
+    <p id="help" class="howto">During a share, tap anywhere to pause, end, or add a minute.</p>
+    <p class="howto">The faint marks show time passing: one every 30 seconds for shares up to 5 minutes, every minute up to 20 minutes, and every 5 minutes beyond that.</p>
     <p>Singing bowl, common blackbird and robin: BigSoundBank, CC0. Swainson’s thrush: B Whyte, XC893656. Hermit thrush: Aurélien Audevard, XC750449. Both from xeno-canto.org, CC BY-NC-SA 4.0, trimmed, faded and leveled.</p>
     <p>Made for empathy practice. <a href="https://forms.gle/kM9CGDQbbX7BMYmg8" target="_blank" rel="noopener noreferrer">Send feedback</a> (a short form; no account needed).</p>
     <button class="link" id="credclose">Close</button>
@@ -641,24 +642,28 @@ function drawWater(t, full) {
     g.addColorStop(0, `rgba(${cs},0)`); g.addColorStop(0.5, `rgba(${cs},${a.toFixed(3)})`); g.addColorStop(1, `rgba(${cs},0)`);
     sx.fillStyle = g; sx.beginPath(); sx.ellipse(W / 2, y, W * 0.42, lw, 0, 0, 7); sx.fill();
   };
-  const ty0 = full ? 0 : y0, ty1 = full ? H : Math.min(H, Math.ceil(y1 + fade + 2 * lw));
-  sx.save();
-  sx.beginPath(); sx.rect(0, ty0, W, ty1 - ty0); sx.clip();
-  sx.clearRect(0, ty0, W, ty1 - ty0);
-  for (const q of fl.ticks) {
-    const y = H * (1 - q);
-    if (y < ty0 - lw - 1 || y > ty1 + lw + 1) continue;
-    if (y + lw < band[0]) { mark(y, above); continue; }
-    // Above the water: the part of the mark not yet covered by any wave.
-    if (y - lw < low) {
-      sx.save(); sx.beginPath(); sx.moveTo(0, 0); xs.forEach((px, k) => sx.lineTo(px, top[k])); sx.lineTo(W, 0); sx.closePath(); sx.clip();
-      mark(y, above); sx.restore();
+  const holdMarks = fl.tickHold && performance.now() < fl.tickHold;   // old marks still fading out: leave them
+  const tf = full || fl.tickFull; if (!holdMarks) fl.tickFull = false;
+  if (!holdMarks) {
+    const ty0 = tf ? 0 : y0, ty1 = tf ? H : Math.min(H, Math.ceil(y1 + fade + 2 * lw));
+    sx.save();
+    sx.beginPath(); sx.rect(0, ty0, W, ty1 - ty0); sx.clip();
+    sx.clearRect(0, ty0, W, ty1 - ty0);
+    for (const q of fl.ticks) {
+      const y = H * (1 - q);
+      if (y < ty0 - lw - 1 || y > ty1 + lw + 1) continue;
+      if (y + lw < band[0]) { mark(y, above); continue; }
+      // Above the water: the part of the mark not yet covered by any wave.
+      if (y - lw < low) {
+        sx.save(); sx.beginPath(); sx.moveTo(0, 0); xs.forEach((px, k) => sx.lineTo(px, top[k])); sx.lineTo(W, 0); sx.closePath(); sx.clip();
+        mark(y, above); sx.restore();
+      }
+      // Under the water: fades in once all the waves have passed.
+      const f = Math.max(0, Math.min(1, (y - lw - low) / fade)), [uc, ua] = under(q);
+      mark(y, [uc, ua * f * f * (3 - 2 * f)]);
     }
-    // Under the water: fades in once all the waves have passed.
-    const f = Math.max(0, Math.min(1, (y - lw - low) / fade)), [uc, ua] = under(q);
-    mark(y, [uc, ua * f * f * (3 - 2 * f)]);
+    sx.restore();
   }
-  sx.restore();
   // The water fades in gently at the start of each phase.
   const f = Math.min(1, run / 3500);
   wcv.style.opacity = f >= 1 ? '' : (f * f * (3 - 2 * f)).toFixed(3);
@@ -758,7 +763,7 @@ const announce = text => { const e = $('sr'); e.textContent = ''; setTimeout(() 
 let quietT = 0;
 function quiet(on) {
   clearTimeout(quietT);
-  if (on) quietT = setTimeout(() => { app.classList.add('quiet'); F('strokes').classList.add('on'); }, 0);
+  if (on) quietT = setTimeout(() => { app.classList.add('quiet'); if (!fl.tickHold) F('strokes').classList.add('on'); }, 0);
   else { app.classList.remove('quiet'); F('strokes').classList.remove('on'); }
 }
 
@@ -801,6 +806,9 @@ function phaseEnd() {
   if (ran() < total() - 20) return scheduleEnd();   // woke early (e.g. after +1 min)
   if (phase === 'share' && reflectOn) {
     ring(); announce(`Share time is up. Reflection started, ${spoken(rmins)}.`);
+    // The share's tick marks fade out first; only then are the reflection's drawn and faded in.
+    const st = F('strokes'); st.classList.remove('on'); fl.tickHold = performance.now() + 950;
+    setTimeout(() => { fl.tickHold = 0; fl.tickFull = true; if (state === 'running') st.classList.add('on'); }, 950);
     phase = 'reflect'; elapsed = 0; extra = 0; t0 = now();
     persist(); buildFlood(); scheduleEnd();
     return;
