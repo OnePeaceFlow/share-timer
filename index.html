@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-FD4wy2QmoSJEO0YGuv1eqjB9Fn6TWqtTzws4wndaymg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-dVv1AXq3Ltqa89JOJpDx2ZYzkr5X9k+vbKwvImK4TqM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A gentle, silent visual timer for empathy shares and listening circles.">
@@ -528,24 +528,33 @@ function paintColors() {
   rb.style.display = c.base ? 'block' : 'none';
 }
 
-// Three solid waves, back to front. The back ones take the water's color blended toward
-// what lies behind (k). Each edge is one simple wave: height a (share of the screen's length),
-// length L (screen widths), period s (seconds).
+// Two solid waves, back then front. Their troughs sit on one shared line, so the back wave
+// shows above the front one only at its crests. depth: 1 for the back wave, 0 for the front
+// (sets how far its color recedes). a: height (share of the screen's length); L: length
+// (screen widths); s: seconds for one wavelength to pass; ph: starting offset.
+// The back wave is 1.15x as tall and 1.25x as long as the front one and travels sideways at
+// half its speed, so the front wave rolls past it now and then.
 // phase: when in the cycle each wave surges; lead: how far it runs ahead of the front wave.
 const WAVES = [
-  { k: 0.55, a: 0.02, L: 2.4, s: 30, phase: 0, lead: 0.55, still: 0.014 },
-  { k: 0.28, a: 0.017, L: 1.4, s: 21, phase: 1 / 3, lead: 0.25, still: 0.007 },
-  { k: 0, a: 0.0155, L: 0.95, s: 14, phase: 2 / 3, lead: 0, still: 0 }
+  { depth: 1, a: 0.0178, L: 1.78, s: 35, ph: 1.7, phase: 0, lead: 0.55 },
+  { depth: 0, a: 0.0155, L: 1.425, s: 14, ph: 0, phase: 1 / 2, lead: 0 }
 ];
-// From 3 minutes up, the waves roll in one after another: a new wave every 9 s, each surge
+// A wave's color, receding with depth: blended toward what lies behind (as before), then a
+// little darker and richer.
+function depthColor(c, behind, d) {
+  if (!d) return c;
+  const g = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2], k = d <= 0.5 ? 0.56 * d : 0.28 + 0.54 * (d - 0.5);
+  return mix(mix(c, behind, k), [0, 0, 0], 0.12 * d).map(v => Math.max(0, Math.min(255, Math.round(v + (v - g) * 0.25 * d))));
+}
+// From 3 minutes up, the waves roll in one after another: a new surge every 9 s, each surge
 // moving the water at most 3% of the screen (the rest of the progress flows steadily, so the
 // water never stops or slips back). It starts softly, peaks early and settles slowly.
 const STAGE = { from: 180, every: 9, jump: 0.03, settle: 0.62 };
 const surgeCurve = x => x * x * (6 - 8 * x + 3 * x * x);
 function wavePositions(p, run, T, taper) {
   const len = T / 1000;
-  if (len < STAGE.from) return WAVES.map(w => Math.min(1, p + w.still * taper));
-  const P = STAGE.every * 3, sec = run / 1000, A = Math.min(STAGE.jump, P / len);
+  if (len < STAGE.from) return WAVES.map(() => p);
+  const P = STAGE.every * WAVES.length, sec = run / 1000, A = Math.min(STAGE.jump, P / len);
   const pos = WAVES.map(w => {
     const tk = Math.floor((sec - w.phase * P) / P) * P + w.phase * P, f = (sec - tk) / P;
     const e = f < STAGE.settle ? surgeCurve(f / STAGE.settle) : 1;
@@ -578,7 +587,7 @@ function drawWater(t, full) {
     const behind = c.base || [bg, bg];
     fl.grads = WAVES.map(w => {
       const g = wx.createLinearGradient(0, H, 0, 0);
-      g.addColorStop(0, rgb(mix(c0, behind[0], w.k))); g.addColorStop(1, rgb(mix(c1, behind[1], w.k)));
+      g.addColorStop(0, rgb(depthColor(c0, behind[0], w.depth))); g.addColorStop(1, rgb(depthColor(c1, behind[1], w.depth)));
       return g;
     });
   }
@@ -586,8 +595,8 @@ function drawWater(t, full) {
   const ramp = Math.min(15000, T / 4), taper = Math.max(0, Math.min(1, run / ramp, (T - run) / ramp));
   const time = reducedMotion.matches ? 0 : run / 1000, pad = 3 * fl.dpr;
   const pos = wavePositions(p, run, T, taper);
-  const crest = Math.max(...WAVES.map(w => w.a)) * H * taper;
-  const band = [H * (1 - Math.max(...pos)) - crest - pad, H * (1 - Math.min(...pos)) + crest + pad];
+  const crest = 2 * Math.max(...WAVES.map(w => w.a)) * H * taper;
+  const band = [H * (1 - Math.max(...pos)) - crest - pad, H * (1 - Math.min(...pos)) + pad];
   let y0, y1;
   if (full || !fl.band) {
     // Below the band only the front wave shows, so one fill repaints all of it.
@@ -599,48 +608,53 @@ function drawWater(t, full) {
   }
   fl.band = band;
 
-  // One wave's edge, closed down to the bottom (or up to the top).
-  const edge = (x, i, up) => {
-    const w = WAVES[i], level = H * (1 - pos[i]), a = w.a * H * taper;
-    x.beginPath(); x.moveTo(0, up ? 0 : H);
-    for (let k = 0; k <= 64; k++) {
-      const px = W * k / 64;
-      x.lineTo(px, level + a * Math.sin(2 * Math.PI * px / (w.L * W) - 2 * Math.PI * time / w.s + i * 1.7));
-    }
-    x.lineTo(W, up ? 0 : H); x.closePath();
+  // Height of wave i's edge at px: the trough sits on the wave's line, the crest rises above it.
+  const yAt = (i, px) => {
+    const w = WAVES[i], a = w.a * H * taper;
+    return H * (1 - pos[i]) - a + a * Math.sin(2 * Math.PI * px / (w.L * W) - 2 * Math.PI * time / w.s + w.ph);
   };
+  const N = 64, xs = Array.from({ length: N + 1 }, (_, k) => W * k / N);
+  const edges = WAVES.map((w, i) => xs.map(px => yAt(i, px)));
+  const shape = (x, ys) => { x.beginPath(); x.moveTo(0, H); xs.forEach((px, k) => x.lineTo(px, ys[k])); x.lineTo(W, H); x.closePath(); };
   wx.save();
   wx.beginPath(); wx.rect(0, y0, W, y1 - y0); wx.clip();
   wx.clearRect(0, y0, W, y1 - y0);
-  WAVES.forEach((w, i) => { edge(wx, i); wx.fillStyle = fl.grads[i]; wx.fill(); });
+  WAVES.forEach((w, i) => { shape(wx, edges[i]); wx.fillStyle = fl.grads[i]; wx.fill(); });
   wx.restore();
 
   // Tick marks show the color of what the water covered: on the bare background they are
   // light; under the share they take the background color; during a reflection they take the
   // background color on the share, and the share's color once the reflection covers them.
-  // A mark crossing the front wave is split along its edge.
+  // Any wave simply covers a mark at its edge; once every wave has fully passed it, the mark
+  // fades gently back in, in the covered color, without moving.
   const S = th.share, refl = phase === 'reflect';
   const above = refl ? [bg, 0.85] : [[255, 255, 255], 0.3];
   const under = q => refl ? [mix(S.end[0], S.end[1], q), 0.85] : [bg, 0.85];
-  const lw = Math.max(1.5, 1.8 * fl.dpr), front = WAVES.length - 1;
+  const lw = Math.max(1.5, 1.8 * fl.dpr), fade = 0.045 * H;
+  const top = xs.map((px, k) => Math.min(...edges.map(e => e[k])));      // the water's surface
+  const low = Math.max(...edges.map(e => Math.max(...e)));                 // lowest point of any wave
   const mark = (y, [col, a]) => {
+    if (a <= 0.004) return;
     const g = sx.createLinearGradient(0, 0, W, 0), cs = col.join(',');
-    g.addColorStop(0, `rgba(${cs},0)`); g.addColorStop(0.5, `rgba(${cs},${a})`); g.addColorStop(1, `rgba(${cs},0)`);
+    g.addColorStop(0, `rgba(${cs},0)`); g.addColorStop(0.5, `rgba(${cs},${a.toFixed(3)})`); g.addColorStop(1, `rgba(${cs},0)`);
     sx.fillStyle = g; sx.beginPath(); sx.ellipse(W / 2, y, W * 0.42, lw, 0, 0, 7); sx.fill();
   };
-  const ty0 = full ? 0 : y0, ty1 = full ? H : y1;
+  const ty0 = full ? 0 : y0, ty1 = full ? H : Math.min(H, Math.ceil(y1 + fade + 2 * lw));
   sx.save();
   sx.beginPath(); sx.rect(0, ty0, W, ty1 - ty0); sx.clip();
   sx.clearRect(0, ty0, W, ty1 - ty0);
   for (const q of fl.ticks) {
     const y = H * (1 - q);
     if (y < ty0 - lw - 1 || y > ty1 + lw + 1) continue;
-    if (y + lw < band[0]) mark(y, above);
-    else if (y - lw > band[1]) mark(y, under(q));
-    else {
-      sx.save(); edge(sx, front, true); sx.clip(); mark(y, above); sx.restore();
-      sx.save(); edge(sx, front, false); sx.clip(); mark(y, under(q)); sx.restore();
+    if (y + lw < band[0]) { mark(y, above); continue; }
+    // Above the water: the part of the mark not yet covered by any wave.
+    if (y - lw < low) {
+      sx.save(); sx.beginPath(); sx.moveTo(0, 0); xs.forEach((px, k) => sx.lineTo(px, top[k])); sx.lineTo(W, 0); sx.closePath(); sx.clip();
+      mark(y, above); sx.restore();
     }
+    // Under the water: fades in once all the waves have passed.
+    const f = Math.max(0, Math.min(1, (y - lw - low) / fade)), [uc, ua] = under(q);
+    mark(y, [uc, ua * f * f * (3 - 2 * f)]);
   }
   sx.restore();
   // The water fades in gently at the start of each phase.
