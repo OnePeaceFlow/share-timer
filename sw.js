@@ -1,10 +1,13 @@
 // Share Timer offline support. Change VERSION whenever you update the site.
-const VERSION = 'share-timer-v12';
+const VERSION = 'share-timer-v13';
 const CORE = [
   './', './index.html',
   './manifest-warm.webmanifest', './manifest-cool.webmanifest',
   './icons/warm-32.png', './icons/warm-180.png', './icons/warm-192.png', './icons/warm-512.png',
-  './icons/cool-32.png', './icons/cool-180.png', './icons/cool-192.png', './icons/cool-512.png'
+  './icons/cool-32.png', './icons/cool-180.png', './icons/cool-192.png', './icons/cool-512.png',
+  // Sounds, saved on the first visit so the end-of-share sound plays offline too.
+  './sounds/short.mp3', './sounds/long.mp3',
+  ...Array.from({ length: 16 }, (_, i) => `./sounds/bird-${i}.mp3`)
 ];
 
 self.addEventListener('install', e => {
@@ -37,7 +40,7 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
-  // Everything else (icons, fonts): use the saved copy, refresh it in the background.
+  // Everything else (icons, sounds): use the saved copy, refresh it in the background.
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
     const cached = await cache.match(req);

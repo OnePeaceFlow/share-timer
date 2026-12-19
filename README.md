@@ -2,7 +2,7 @@
 
 A gentle, silent visual timer for empathy shares and listening circles.
 
-Set a length with the sideways ruler, press Start share, and the screen slowly fills with a gently rolling tide of color. There are no numbers and no ticking, and faint brush strokes mark the time as it passes. When time is up, one short birdsong or a singing bowl plays once (or nothing, with Silent), the color stays, and a soft ripple shows where to tap to return.
+Set a length with the sideways ruler, press Start share, and the screen slowly fills with a gently rolling tide of color. There are no numbers and no ticking, and faint brush strokes mark the time as it passes. When time is up, one short birdsong or a singing bowl plays once (or nothing, with Silent), the color stays, and a soft shape breathes in the middle of the screen: a fingertip gathers, then opens into a ring that spreads out. Many people find it prompts a breath of their own. Tap anywhere to return.
 
 Turn on **Reflect** to follow each share with a shorter reflection time for the listener, shown as a lighter tide.
 
@@ -11,7 +11,7 @@ Turn on **Reflect** to follow each share with a shorter reflection time for the 
 - Prop the phone or tablet so its screen faces the person sharing. The rising color is meant for them; nobody needs to watch a clock.
 - Turn the media volume up before the circle starts, and tap **Test the sound** to check. The sound plays even with the ringer switched off.
 - Use **Reflect** for empathy pairs: the speaker shares, then the listener reflects back what they heard.
-- Pick **Silent** when any sound feels like too much; the color and ripple still mark the end.
+- Pick **Silent** when any sound feels like too much; the color and the breathing shape still mark the end.
 - During a share, tap anywhere to pause, end, or add a minute. To change the time while paused, drag a ruler twice.
 - The screen stays awake during a share. If it ever dims, set Auto-Lock to Never for the session.
 - On a phone turned sideways, the color fills from left to right.
@@ -19,7 +19,7 @@ Turn on **Reflect** to follow each share with a shorter reflection time for the 
 ## Put it on GitHub Pages
 
 1. Create a new repository on GitHub (for example `share-timer`). It can be public.
-2. Upload everything in this folder to the repository: `index.html`, `sw.js`, both `.webmanifest` files and the `icons` folder.
+2. Upload everything in this folder to the repository: `index.html`, `sw.js`, `README.md`, both `.webmanifest` files, and the `icons` and `sounds` folders. Drag the folders themselves, not just the files inside them.
 3. In the repository, open **Settings → Pages**. Under **Build and deployment**, set **Source** to **Deploy from a branch**, choose the `main` branch and the `/ (root)` folder, then **Save**.
 4. After a minute or two, the site is live at `https://YOUR-USERNAME.github.io/share-timer/`.
 
@@ -36,8 +36,8 @@ From the Home Screen, the timer opens like an app with no browser bars. On Andro
 
 ## Updating it later
 
-1. Upload the changed `index.html`.
-2. In `sw.js`, change `VERSION` (for example `share-timer-v5` to `share-timer-v6`) and upload that too.
+1. Upload the changed files. Upload them with their exact names: if your computer saved a download as `index (1).html`, rename it to `index.html` first, or the site keeps using the old file.
+2. In `sw.js`, change `VERSION` (for example `share-timer-v13` to `share-timer-v14`) and upload that too.
 
 `index.html` has a security setting (a content security policy) that only lets the page run its own script, matched by a fingerprint. If you edit the script inside `index.html` by hand, the fingerprint no longer matches and the timer won't start. Either update the `sha256-…` value in the `Content-Security-Policy` line, or delete that one line.
 
@@ -47,7 +47,8 @@ Phones pick up the new version the next time the timer is opened with a connecti
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The whole timer, with all sounds built in |
+| `index.html` | The whole timer |
+| `sounds/` | The bowl and birdsong sounds |
 | `sw.js` | Saves the timer on the phone so it works offline |
 | `manifest-warm.webmanifest`, `manifest-cool.webmanifest` | Name, colors and icon for the Home Screen app |
 | `icons/` | App icons in warm and cool colors |
