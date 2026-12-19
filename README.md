@@ -2,7 +2,7 @@
 
 A gentle, silent visual timer for empathy shares and listening circles.
 
-Set a length with the sideways ruler, press Start share, and the screen slowly fills with a gently rolling tide of color: three soft waves that roll in one after another on longer shares. There are no numbers and no ticking; faint marks show the time passing, changing color as the water covers them. When time is up, one short birdsong or a singing bowl plays once (or nothing, with Silent), the color stays, and a soft shape breathes in the middle of the screen: a fingertip gathers, then opens into a ring that spreads out. Many people find it prompts a breath of their own. Tap anywhere to return.
+Set a length with the sideways ruler, press Start share, and the screen slowly fills with a gently rolling tide of color: soft waves that surge in one after another on longer shares. There is no clock and no ticking; faint marks show the time passing, changing color as the water covers them. When time is up, one short birdsong or a singing bowl plays once (or nothing, with Silent), the color stays, and a soft shape breathes in the middle of the screen: a fingertip gathers, then opens into a ring that spreads out. Many people find it prompts a breath of their own. Tap anywhere to return.
 
 Turn on **Reflect after** to follow each share with a reflection time for the listener (up to 60 minutes, like the share), shown as a second tide in its own color.
 
@@ -12,7 +12,8 @@ Turn on **Reflect after** to follow each share with a reflection time for the li
 - Turn the media volume up before the circle starts, and tap a sound to hear it. The sound plays even with the ringer switched off.
 - Use **Reflect after** for empathy pairs: the speaker shares, then the listener reflects back what they heard.
 - Pick **Silent** when any sound feels like too much; the color and the breathing shape still mark the end.
-- During a share, tap anywhere to pause, end, or add a minute. Pausing returns to the menu; to change the time while paused, drag a ruler twice.
+- With VoiceOver or TalkBack, swipe up or down on a length to change it. During a share, choose **Show share controls** to hear the time left and reach Pause, End and +1 min.
+- During a share, tap anywhere to see the time left and to pause, end, or add a minute. Pausing returns to the menu; to change the time while paused, drag a ruler twice.
 - The screen stays awake during a share. If it ever dims, set Auto-Lock to Never for the session.
 - On a phone turned sideways, the color fills from left to right.
 
@@ -59,7 +60,7 @@ Phones pick up the new version the next time the timer is opened with a connecti
 - **Swainson's thrush:** B Whyte, [XC893656](https://xeno-canto.org/893656), from xeno-canto. Licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 - **Hermit thrush:** Aurélien Audevard, [XC750449](https://xeno-canto.org/750449), from xeno-canto. Licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
-The thrush clips were trimmed, faded and leveled for this timer. Because of their license, those clips are shared under the same CC BY-NC-SA 4.0 license and may not be used commercially. Credits also appear in the timer under **More info**, along with how the time marks work and a link to send feedback (a short form; no account needed).
+The thrush clips were trimmed, faded and leveled for this timer. Because of their license, those clips are shared under the same CC BY-NC-SA 4.0 license and may not be used commercially. Credits also appear in the timer under **More info**, along with a link to send feedback (a short form; no account needed).
 
 Font: each phone's own built-in font, so the timer loads nothing from other sites.
 
