@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-leKBz0tLl/pkZl7REJjcyQ5Ja7BjD6hBKhWtu0i7Jcw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-e7F0nPyawUg+fpwnTCE030o8qZXvyGslSYlr2EOxQZQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A gentle, silent visual timer for empathy shares and listening circles.">
@@ -69,14 +69,16 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 
 /* Reflect after: a switch, and the reflection's length below it */
 .hrow{width:min(100%,520px);display:flex;align-items:center;justify-content:space-between;padding:0 6px;min-height:34px}
-#refl .hrow{width:min(100%,400px);margin-top:14px;padding:0 4px}
 .cap{font-size:15px;font-weight:400;color:var(--ink);background:var(--chip,var(--deep));border-radius:10px;padding:2px 10px}
-.sw{background:none;border:0;padding:4px;cursor:pointer}
-.sw .knob{display:block;width:46px;height:28px;border-radius:999px;background:#2b5a60;position:relative;transition:background .3s}
-.sw .knob::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#eef3f1;transition:transform .38s cubic-bezier(.3,1.35,.5,1)}
-.sw[aria-checked=true] .knob{background:var(--gold)}.sw[aria-checked=true] .knob::after{transform:translateX(18px)}
-.sw:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:999px}
-/* Switching Reflect on, the buttons below slide down at once to make room, and the reflection
+.rhead{width:min(100%,420px);margin-top:12px;display:flex;align-items:center;gap:10px}
+.seg{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--track);border-radius:16px;overflow:hidden;background:var(--chip,var(--bg))}
+.seg button{border:0;background:none;min-height:40px;padding:6px 4px;font-size:15px;line-height:1.2;transition:background .3s,color .3s,box-shadow .3s}
+.seg button+button{border-left:1.5px solid var(--track)}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--accink);font-weight:600}
+.seg button:focus-visible{outline-offset:-4px}
+.seg button:disabled{opacity:.6;cursor:default}
+.rline{margin:4px 0 0;font-size:13px;line-height:1.3;color:var(--soft);text-align:center;min-height:1.3em}
+/* Choosing a reflection, the buttons below slide down at once to make room, and the reflection
    ruler appears once the room is there. Switching it off, the ruler fades first, then the room closes. */
 .reveal{display:grid;grid-template-rows:1fr;align-items:center;gap:6px;width:100%;transition:grid-template-rows .48s cubic-bezier(.22,.8,.24,1)}
 .reveal.hide{grid-template-rows:0fr;pointer-events:none;transition:grid-template-rows .48s cubic-bezier(.22,.8,.24,1) .15s}
@@ -84,16 +86,22 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 .reveal.hide>.rin{opacity:0;transform:translateY(-10px);transition:opacity .18s ease,transform 0s .18s}
 
 /* Start, sounds, colors */
-.startrow{flex-direction:column;gap:0;margin-top:12px;width:100%}
-#go{width:100%;max-width:300px;min-height:60px;padding:0 28px;border-radius:20px;background:var(--gold);border-color:var(--gold);color:var(--accink);font-weight:700;font-size:19px}
-#reset{min-height:36px;background:none}
-#chimes{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;width:min(100%,380px);max-width:380px;border:1.5px solid var(--track);border-radius:16px;overflow:hidden;background:var(--chip,var(--bg))}
-#chimes .snd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;border:0;background:none;font-size:12px;line-height:1.2;white-space:nowrap}
+.startrow{flex-wrap:nowrap;gap:10px;margin-top:12px;width:100%;max-width:340px;transition:opacity .45s ease}
+.startrow.leaving{opacity:0}   /* Reset from the pause screen: the pair fades out, then Start share fades in */
+#go{flex:1 1 0;max-width:300px;min-height:60px;padding:0 28px;border-radius:20px;background:var(--gold);border-color:var(--gold);color:var(--accink);font-weight:700;font-size:19px}
+#reset{display:none;flex:1 1 0;min-height:60px;border-radius:20px;background:none;font-weight:600;font-size:19px}
+.startrow.paused #reset{display:block}
+.startrow.paused #go{max-width:none}
+/* Sounds and colors side by side, the chosen one's name centered under each */
+.picks{margin-top:auto;display:grid;align-items:stretch;grid-template-columns:minmax(0,1fr) 104px;column-gap:8px;row-gap:4px;width:min(100%,380px)}
+.lbl{font-size:12px;color:var(--soft);text-align:center;line-height:1.3}
+#chimes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1.5px solid var(--track);border-radius:16px;overflow:hidden;background:var(--chip,var(--bg))}
+#chimes .snd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:6px 2px;border:0;background:none;font-size:12px;line-height:1.2;white-space:nowrap}
 #chimes .snd+.snd{border-left:1.5px solid var(--track)}
 #chimes .snd[aria-pressed=true]{background:var(--gold);color:var(--accink)}
 #chimes svg{width:22px;height:22px;flex:none}
-#looks{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,380px)}
-.card{position:relative;height:58px;border-radius:16px;overflow:hidden;border:2px solid var(--track);padding:0;text-align:left}
+#looks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.card{position:relative;border-radius:12px;overflow:hidden;border:2px solid var(--track);padding:0;text-align:left}
 .card[aria-pressed=true]{border-color:var(--gold)}
 .card svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:58%;display:block}
 
@@ -136,17 +144,20 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
   #msg:empty{display:none}
   .colA,.colB{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
   .colA .ctl.ruler{width:100%}
+  .rhead{margin-top:6px}.seg button{min-height:36px}.rline{margin-top:2px;font-size:12px}
 }
 /* Shorter portrait screens: everything a little more compact, so it all fits without scrolling. */
 @media (max-height:760px) and (orientation:portrait){
   main{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:2px}
   #mins{font-size:clamp(50px,10vh,92px)}#rmins{font-size:clamp(42px,8vh,74px)}
   #strip,#rstrip{height:52px}.tk{height:52px}.tk i{top:8px;height:30px}#needle,#needle2{height:40px}
-  #refl .hrow{margin-top:6px;min-height:30px}
-  .startrow{margin-top:8px}#go{min-height:52px}#reset{min-height:32px}
-  #chimes .snd{min-height:48px}.card{height:50px}#looks{gap:8px}
+  .rhead{margin-top:6px}.seg button{min-height:36px}.rline{margin-top:2px;font-size:12px}
+  .startrow{margin-top:8px}#go,#reset{min-height:52px}
+  #chimes .snd{min-height:44px}
   .link{min-height:34px}
 }
+/* The shortest screens: the reflection's number a little smaller, so the menu still fits. */
+@media (max-height:680px){#rmins{font-size:clamp(38px,7vh,74px)}}
 </style>
 </head>
 <body>
@@ -181,8 +192,10 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
     <input type="range" class="sr" id="sharein" min="0" max="64" step="1" aria-label="Share length">
   </div>
   <div class="ctl ruler" id="refl">
-    <div class="hrow"><span class="cap" id="rlabel">Reflect after</span><button class="sw" id="rsw" role="switch" aria-checked="false" aria-labelledby="rlabel"><span class="knob"></span></button></div>
+    <div class="rhead"><span class="cap" id="rlabel">Reflection</span>
+      <div class="seg" id="rmode" role="group" aria-labelledby="rlabel"><button data-r="off">Off</button><button data-r="flow">Flow in</button><button data-r="tap">Tap in</button></div></div>
     <div class="reveal hide" id="rreveal"><div class="rin">
+      <p class="rline" id="rline"></p>
       <div class="time"><span id="rmins">1</span><span class="unit" id="rminsu">minute</span></div>
       <div id="rstrip" aria-hidden="true"><div id="rrow2"></div><div id="needle2"></div></div>
       <input type="range" class="sr" id="reflin" min="0" max="64" step="1" aria-label="Reflection length">
@@ -190,17 +203,20 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
   </div>
   </div>
   <div class="colB">
-  <div class="ctl startrow">
+  <div class="ctl startrow" id="startrow">
     <button class="pill" id="go">Start share</button>
-    <button class="link" id="reset">Reset</button>
+    <button class="pill" id="reset">Reset</button>
   </div>
-  <div class="ctl" id="chimes" role="group" aria-label="Sound at the end">
-    <button class="snd" data-c="bird"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c3 0 5-1 7-4 1.5-2.4 3.5-4 6-4 1.8 0 3 1 3.6 2.2L22 9l-2.3.9c0 5-3.7 8.6-9 8.6-3 0-5.4-1.6-7.7-4.5z"/><circle cx="16.3" cy="8.3" r=".6" fill="currentColor"/><path d="M9 18.3 7.5 21M12.5 18.4 12 21"/></svg>Birdsong</button>
-    <button class="snd" data-c="short"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 11h17c0 4.4-3.8 8-8.5 8s-8.5-3.6-8.5-8z"/><path d="M9 19.5h6"/></svg>Short bowl</button>
-    <button class="snd" data-c="long"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 13h17c0 3.9-3.8 7-8.5 7s-8.5-3.1-8.5-7z"/><path d="M8 9.5c1-1 2-1 3 0s2 1 3 0 2-1 3 0M9 6c.8-.8 1.7-.8 2.5 0s1.7.8 2.5 0"/></svg>Long bowl</button>
-    <button class="snd" data-c="none"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 10l4 4M20 10l-4 4"/></svg>Silent</button>
+  <div class="ctl picks">
+  <div id="chimes" role="group" aria-label="Sound at the end">
+    <button class="snd" data-c="bird" aria-label="Bird"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c3 0 5-1 7-4 1.5-2.4 3.5-4 6-4 1.8 0 3 1 3.6 2.2L22 9l-2.3.9c0 5-3.7 8.6-9 8.6-3 0-5.4-1.6-7.7-4.5z"/><circle cx="16.3" cy="8.3" r=".6" fill="currentColor"/><path d="M9 18.3 7.5 21M12.5 18.4 12 21"/></svg></button>
+    <button class="snd" data-c="short" aria-label="Short bell"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 11h17c0 4.4-3.8 8-8.5 8s-8.5-3.6-8.5-8z"/><path d="M9 19.5h6"/></svg></button>
+    <button class="snd" data-c="long" aria-label="Long bell"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 13h17c0 3.9-3.8 7-8.5 7s-8.5-3.1-8.5-7z"/><path d="M8 9.5c1-1 2-1 3 0s2 1 3 0 2-1 3 0M9 6c.8-.8 1.7-.8 2.5 0s1.7.8 2.5 0"/></svg></button>
+    <button class="snd" data-c="none" aria-label="Silent"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 10l4 4M20 10l-4 4"/></svg></button>
   </div>
-  <div class="ctl" id="looks" role="group" aria-label="Colors"></div>
+  <div id="looks" role="group" aria-label="Colors"></div>
+  <div class="lbl" id="sndname" aria-hidden="true"></div><div class="lbl" id="lookname" aria-hidden="true"></div>
+  </div>
   <div class="ctl">
     <button class="link" id="credbtn" aria-expanded="false" aria-controls="credits">More info</button>
   </div>
@@ -323,7 +339,11 @@ const spoken = m => m < 1 ? '30 seconds' : m % 1 ? `${Math.floor(m)} and a half 
 
 let mins = isStep(+load('shareMins'), 60) ? +load('shareMins') : 3;
 let rmins = isStep(+load('shareRMins'), 60) ? +load('shareRMins') : 1;
-let reflectOn = load('shareReflect') === '1';
+// Reflection after a share: off, flowing straight in, or held on the breath until a tap.
+// (Earlier versions saved only on/off; "on" meant flowing straight in.)
+const RMODES = ['off', 'flow', 'tap'];
+let rmode = RMODES.includes(load('shareRMode')) ? load('shareRMode') : load('shareReflect') === '1' ? 'flow' : 'off';
+const reflectOn = () => rmode !== 'off';
 
 /* ---------- Timer state ---------- */
 
@@ -808,7 +828,7 @@ function menuHidden(on) {
   document.querySelectorAll('.ctl, .fsbtn, #installrow, #credits').forEach(el => {
     el.inert = on; if (on) el.setAttribute('aria-hidden', 'true'); else el.removeAttribute('aria-hidden');
   });
-  b.textContent = state === 'done' ? 'Back to the menu' : 'Show share controls';
+  b.textContent = state === 'done' ? 'Back to the menu' : state === 'waiting' ? 'Start the reflection' : 'Show share controls';
   b.hidden = !on;
   if (on && (!had || had === document.body || had.closest('.ctl'))) b.focus({ preventScroll: true });
   if (!on && had && (had === b || had.closest('#bar'))) $('go').focus({ preventScroll: true });
@@ -830,11 +850,15 @@ function showAll() {
   const unit = m => m < 1 ? 'seconds' : m === 1 ? 'minute' : 'minutes';
   $('mins').textContent = num(mins); $('minsu').textContent = unit(mins);
   $('rmins').textContent = num(rmins); $('rminsu').textContent = unit(rmins);
-  $('rsw').setAttribute('aria-checked', reflectOn);
-  $('rsw').disabled = lock;
-  $('rreveal').classList.toggle('hide', !reflectOn);
+  document.querySelectorAll('[data-r]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.r === rmode); b.disabled = lock; });
+  // The explaining line keeps its words while folding away, so it fades out rather than going blank.
+  if (reflectOn()) $('rline').textContent = rmode === 'tap' ? 'Reflection starts when you tap' : 'Reflection starts right after the share';
+  $('rreveal').classList.toggle('hide', !reflectOn());
   document.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === look));
   document.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === chime));
+  $('sndname').textContent = $(`chimes`).querySelector(`[data-c=${chime}]`).getAttribute('aria-label');
+  $('lookname').textContent = theme().name;
+  $('startrow').classList.toggle('paused', state === 'paused');
   if (!shareRuler.dragging()) shareRuler.place(null);
   if (!reflectRuler.dragging()) reflectRuler.place(null);
   if (fl.w) { drawStrokes(); paintColors(); if (state !== 'running') buildFlood(); }
@@ -851,7 +875,17 @@ function scheduleEnd() {
 function phaseEnd() {
   if (state !== 'running') return;
   if (ran() < total() - 20) return scheduleEnd();   // woke early (e.g. after +1 min)
-  if (phase === 'share' && reflectOn) {
+  if (phase === 'share' && rmode === 'tap') {
+    // Tap in: the share ends as usual (sound, then the breath), and the breath holds, with no
+    // words, until a tap begins the reflection. The screen stays on meanwhile.
+    elapsed = total(); state = 'waiting'; persist();
+    announce('Share time is up. Tap anywhere to start the reflection.');
+    controls(false); ring(); menuHidden(true);
+    $('strokes').classList.remove('on');
+    showRippleLater(); buildFlood();
+    return;
+  }
+  if (phase === 'share' && reflectOn()) {
     ring(); announce(`Share time is up. Reflection started, ${spoken(rmins)}.`);
     // The share's tick marks fade out first; only then are the reflection's drawn and faded in.
     const st = $('strokes'); st.classList.remove('on'); fl.tickHold = performance.now() + 950;
@@ -882,12 +916,23 @@ async function start() {
   if (state === 'done') reset();
   if (state === 'ready') {
     phase = 'share';
-    announce(`Share started, ${spoken(mins)}.` + (reflectOn ? ` Then ${spoken(rmins)} to reflect.` : ''));
+    announce(`Share started, ${spoken(mins)}.` + (reflectOn() ? ` Then ${spoken(rmins)} to reflect${rmode === 'tap' ? ', starting when you tap' : ''}.` : ''));
   } else announce('Resumed.');
   state = 'running'; t0 = now(); persist();
   $('go').textContent = 'Pause'; say('');
   $('flood').classList.remove('hold');
   wake(); quiet(true); showAll(); buildFlood(); scheduleEnd();
+}
+
+// Tap in: the tap after the share begins the reflection.
+function beginReflection() {
+  if (state !== 'waiting') return;
+  clearTimeout(rippleT); breathStop();
+  phase = 'reflect'; elapsed = 0; extra = 0; t0 = now(); state = 'running';
+  announce(`Reflection started, ${spoken(rmins)}.`);
+  persist(); fl.tickFull = true; buildFlood(); scheduleEnd(); wake();
+  menuHidden(true);   // the screen-reader button goes back to "Show share controls"
+  $('strokes').classList.add('on');   // the reflection's marks fade in
 }
 
 function pause() {
@@ -1125,7 +1170,7 @@ function showRippleLater() {
   let shown = false;
   const show = () => {
     if (shown) return; shown = true; clearTimeout(rippleT);
-    rippleT = setTimeout(() => { if (state === 'done') breathStart(); }, 1500);
+    rippleT = setTimeout(() => { if (state === 'done' || state === 'waiting') breathStart(); }, 1500);
   };
   if (chime === 'none' || (player.paused && player.currentTime === 0)) return show();
   player.addEventListener('ended', show, { once: true });
@@ -1140,6 +1185,7 @@ let swallowT = 0;
 document.addEventListener('pointerdown', e => {
   if (!app.classList.contains('quiet')) return;
   if (state === 'done') { swallowT = now(); reset(); }
+  else if (state === 'waiting') { swallowT = now(); beginReflection(); }
   else if (state === 'running' && !e.target.closest('#bar')) controls(true);
 });
 // Every tap in the moment after that return tap is ignored too, so a quick double or triple
@@ -1152,24 +1198,29 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && state === 
 
 const onTap = (id, fn) => { $(id).onclick = e => { e.stopPropagation(); fn(e); }; };
 onTap('go', () => state === 'running' ? pause() : start());
-onTap('reset', reset);
+onTap('reset', () => {   // from the pause screen: the pair fades out, then Start share fades in
+  const row = $('startrow');
+  row.classList.add('leaving');
+  setTimeout(() => { reset(); row.classList.remove('leaving'); }, 450);
+});
 onTap('bpause', pause);
 onTap('bend', reset);
 onTap('srctl', () => {
   if (state === 'done') { reset(); return; }
+  if (state === 'waiting') { beginReflection(); return; }
   if (state === 'running') { controls(true); $('bpause').focus(); announce(timeLeft() + '.'); }
 });
 onTap('bplus', () => { if (state !== 'running') return; extra += 60000; persist(); buildFlood(); scheduleEnd(); controls(true); });
 const showCredits = open => { $('credits').hidden = !open; $('credbtn').setAttribute('aria-expanded', open); };
 onTap('credbtn', () => showCredits($('credits').hidden));
 onTap('credclose', () => showCredits(false));
-onTap('rsw', () => {
-  if (locked()) return;
-  reflectOn = !reflectOn; save('shareReflect', reflectOn ? '1' : '0');
+$('rmode').onclick = e => {
+  const b = e.target.closest('[data-r]'); if (!b || locked() || b.dataset.r === rmode) return;
+  rmode = b.dataset.r; save('shareRMode', rmode);
   if (state === 'done') reset();
   showAll();
-  if (reflectOn) reflectRuler.place(null);
-});
+  if (reflectOn()) reflectRuler.place(null);
+};
 $('looks').onclick = e => {
   const b = e.target.closest('[data-l]'); if (!b) return;
   look = b.dataset.l; save('shareLook', look); showAll();
