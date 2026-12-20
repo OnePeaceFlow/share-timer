@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-e7F0nPyawUg+fpwnTCE030o8qZXvyGslSYlr2EOxQZQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-6HIFV7n/dqs8fPZNGRj/H9abNsLluFvd7lxvXewx16w='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A gentle, silent visual timer for empathy shares and listening circles.">
@@ -38,6 +38,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 /* The time left, shown with the controls */
 .tt{position:absolute;left:0;top:0;font-weight:600;padding:.05em .35em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s ease;will-change:transform}
 .tt.on{opacity:1;transition:opacity .35s ease}
+#safe{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 
 /* ---------- The menu ---------- */
 main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:calc(clamp(16px,5vh,40px) + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
@@ -165,6 +166,7 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 <div id="rbase"></div><canvas id="wcv"></canvas>
     <canvas id="strokes"></canvas>
 </div><div id="ttleft" class="tt"></div></div>
+<div id="safe" aria-hidden="true"></div>
 <div id="sr" class="sr" aria-live="polite" style="opacity:1"></div>
 <canvas id="home" aria-hidden="true"></canvas>
 <div id="howto" role="dialog" aria-modal="true" aria-labelledby="howtoT" hidden>
@@ -521,6 +523,9 @@ function layout() {
   if (W === fl.W && H === fl.H) return false;
   const land = W > H, w = land ? H : W, h = land ? W : H, dpr = Math.min(2, devicePixelRatio || 1);
   Object.assign(fl, { W, H, w, h, dpr, strokeKey: '', gradKey: '', band: null });
+  // The phone's safe areas: where the camera, status bar and home bar sit.
+  const sp = getComputedStyle($('safe')), px = v => parseFloat(v) || 0;
+  fl.safe = { top: px(sp.paddingTop), right: px(sp.paddingRight), bottom: px(sp.paddingBottom), left: px(sp.paddingLeft) };
   const st = $('stage').style;
   st.width = w + 'px'; st.height = h + 'px';
   st.transform = land ? `matrix(0,1,-1,0,${W},0)` : 'none';
@@ -676,7 +681,20 @@ function drawWater(t, full) {
     sx.fillStyle = g; sx.beginPath(); sx.ellipse(W / 2, y, W * 0.42, lw, 0, 0, 7); sx.fill();
   };
   const holdMarks = fl.tickHold && performance.now() < fl.tickHold;   // old marks still fading out: leave them
-  const tf = full || fl.tickFull || tt.on; if (!holdMarks) fl.tickFull = false;
+  // A mark the time-left text passes over fades out completely, as gently as when the water
+  // covers it, and fades back in once the text has moved on. Each mark keeps its own level.
+  const dt = Math.max(0, Math.min(100, t - (fl.lastT || t))); fl.lastT = t;
+  const r = tt.on && fl.ttRect, d = fl.dpr, near = 6 * d + lw;
+  fl.mf = fl.mf || {};
+  let fading = false;
+  for (const q of fl.ticks) {
+    const y = H * (1 - q), under = r && y > r.y0 * d - near && y < r.y1 * d + near;
+    const v = fl.mf[q] == null ? 1 : fl.mf[q], to = under ? 0 : 1;
+    fl.mf[q] = to < v ? Math.max(0, v - dt / 600) : Math.min(1, v + dt / 900);
+    if (fl.mf[q] < 1) fading = true;
+  }
+  const tf = full || fl.tickFull || tt.on || fading; if (!holdMarks) fl.tickFull = false;
+  const lvl = q => { const v = fl.mf[q] == null ? 1 : fl.mf[q]; return v * v * (3 - 2 * v); };
   if (!holdMarks) {
     const ty0 = tf ? 0 : y0, ty1 = tf ? H : Math.min(H, Math.ceil(y1 + fade + 2 * lw));
     sx.save();
@@ -685,28 +703,16 @@ function drawWater(t, full) {
     for (const q of fl.ticks) {
       const y = H * (1 - q);
       if (y < ty0 - lw - 1 || y > ty1 + lw + 1) continue;
-      if (y + lw < band[0]) { mark(y, above); continue; }
+      const k = lvl(q);
+      if (y + lw < band[0]) { mark(y, [above[0], above[1] * k]); continue; }
       // Above the water: the part of the mark not yet covered by any wave.
       if (y - lw < low) {
         sx.save(); sx.beginPath(); sx.moveTo(0, 0); xs.forEach((px, k) => sx.lineTo(px, top[k])); sx.lineTo(W, 0); sx.closePath(); sx.clip();
-        mark(y, above); sx.restore();
+        mark(y, [above[0], above[1] * k]); sx.restore();
       }
       // Under the water: fades in once all the waves have passed.
       const f = Math.max(0, Math.min(1, (y - lw - low) / fade)), [uc, ua] = under(q);
-      mark(y, [uc, ua * f * f * (3 - 2 * f)]);
-    }
-    // Under the time-left text the marks fade out, so the words read cleanly on the open
-    // background or water, with no box around them.
-    const r = tt.on && fl.ttRect;
-    if (r) {
-      const d = fl.dpr, x0 = r.x0 * d, x1 = r.x1 * d, fe = (r.x1 - r.x0) * d * 0.12;
-      const g = sx.createLinearGradient(x0 - fe, 0, x1 + fe, 0), e = fe / (x1 - x0 + 2 * fe);
-      const ga = (fl.ttAlpha == null ? 1 : fl.ttAlpha).toFixed(3);   // the gap fades with the text
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(e * 2, `rgba(0,0,0,${ga})`);
-      g.addColorStop(1 - e * 2, `rgba(0,0,0,${ga})`); g.addColorStop(1, 'rgba(0,0,0,0)');
-      sx.globalCompositeOperation = 'destination-out'; sx.fillStyle = g;
-      sx.fillRect(x0 - fe, r.y0 * d, x1 - x0 + 2 * fe, (r.y1 - r.y0) * d);
-      sx.globalCompositeOperation = 'source-over';
+      mark(y, [uc, ua * f * f * (3 - 2 * f) * k]);
     }
     sx.restore();
   }
@@ -996,8 +1002,8 @@ function placeTimes() {
   if (L.textContent !== lt) L.textContent = lt;
   if (L.style.fontSize !== size + 'px') L.style.fontSize = size + 'px';
   // Over the first half it sits just above the water, in the water's color; over the second
-  // half it sits in the water, in the color being covered. Tick marks fade out under the
-  // words (see drawWater).
+  // half it sits in the water, in the color being covered. Tick marks it passes over fade
+  // out (see drawWater).
   const surf = fl.surf / d, low = fl.low / d, h = fl.h, want = ran() >= total() / 2;
   // Crossing halfway, the text fades out where it is, then fades in on the other side,
   // as slowly as the tick marks do.
@@ -1011,16 +1017,18 @@ function placeTimes() {
     if (e >= 2) tt.swap = 0; else fa = e < 1 ? 1 - e : e - 1;
     fa = fa * fa * (3 - 2 * fa);
   }
-  fl.ttAlpha = fa;
   const inWater = tt.side;
   let at = inWater ? low + pad : surf - pad;               // along the stage, top to bottom
-  // In portrait it always stays above the Pause / End / +1 min bar, never under it.
-  if (!land) at = Math.max(pad, Math.min($('bar').offsetTop - size * 1.3, at));
+  // In portrait it stays between the camera and status bar at the top and the
+  // Pause / End / +1 min bar at the bottom.
+  const sf = fl.safe || { top: 0, right: 0, bottom: 0, left: 0 };
+  if (!land) at = Math.max(sf.top + size * 1.1, Math.min($('bar').offsetTop - size * 1.3, at));
   let x = fl.W / 2, y = at;
   if (land) {   // the water fills from the left: the text sits beside its edge, kept upright
     const half = L.offsetWidth / 2, edge = fl.W - (inWater ? low : surf);
     x = edge + (inWater ? -1 : 1) * (pad * 0.4 + half); y = fl.H / 2;
-    x = Math.min(fl.W - half - 8, Math.max(half + 8, x)); at = fl.W - x;
+    // ...and clear of the camera, on whichever side it is.
+    x = Math.min(fl.W - half - 12 - sf.right, Math.max(half + 12 + sf.left, x)); at = fl.W - x;
   }
   L.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
   const [c0, c1, b0, b1] = fl.ttC, k = Math.max(0, Math.min(1, 1 - at / h));   // height up the stage
