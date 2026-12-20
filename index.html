@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-/zUrnoTXDOFSwbxqMQVVBN8u3Y0K7aFjPGDOJGwDkm0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-leKBz0tLl/pkZl7REJjcyQ5Ja7BjD6hBKhWtu0i7Jcw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A gentle, silent visual timer for empathy shares and listening circles.">
@@ -24,116 +24,68 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* The rising color (see "The rising color" in the script). It is exactly the
-   visible screen, so the flood starts at the visible bottom. */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;opacity:0}
+
+/* ---------- The rising color (see "The rising color" in the script) ----------
+   Exactly the visible screen, so the water starts at the visible bottom. */
 #flood{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg);transition:opacity .6s ease}
-/* Paused: the water is set aside, leaving the plain menu. */
-#flood.hold{opacity:0}
+#flood.hold{opacity:0}   /* paused: the water is set aside, leaving the plain menu */
 #stage{position:absolute;left:0;top:0;transform-origin:0 0}
 #rbase,#wcv,#strokes{position:absolute;left:0;top:0}
 #rbase{width:100%;height:100%;display:none}
 #strokes{opacity:0;transition:opacity .9s linear}
 #strokes.on{opacity:1}
+/* The time left, shown with the controls */
 .tt{position:absolute;left:0;top:0;font-weight:600;padding:.05em .35em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s ease;will-change:transform}
 .tt.on{opacity:1;transition:opacity .35s ease}
-main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:calc(clamp(16px,5vh,40px) + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
-@media (max-height:600px){main{gap:9px}}
+
+/* ---------- The menu ---------- */
+main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:calc(clamp(16px,5vh,40px) + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+.colA,.colB{display:contents}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;transition:opacity .9s cubic-bezier(.45,0,.25,1);max-width:640px}
+.quiet .ctl{opacity:0;pointer-events:none}
 #msg{transition:opacity .9s cubic-bezier(.45,0,.25,1);font-size:24px;font-weight:700;min-height:40px;text-align:center}
 #msg:empty{visibility:hidden}
-.ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;transition:opacity .9s cubic-bezier(.45,0,.25,1);max-width:640px}
+#msg,.link{background:var(--chip,var(--deep));border-radius:12px;padding:4px 14px}
 .pill{white-space:nowrap;min-height:46px;min-width:46px;padding:0 16px;border-radius:999px;border:1.5px solid var(--track);background:var(--deep)}
 .pill[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-#go{background:var(--gold);color:#2a1d05;border-color:var(--gold);font-weight:700;padding:0 28px;font-size:18px}
-#mins{font-size:44px;line-height:1.1;font-weight:700;min-width:96px;text-align:center}
-.ruler{flex-direction:column;width:100%;gap:8px}
-/* Rulers: Share (#strip) and Reflect (#rstrip) */
-#strip,#rstrip{user-select:none;-webkit-user-select:none;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:var(--deep);-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
-#strip.lock,#rstrip.lock{opacity:.6}
-#strip:focus-visible,#rstrip:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-#rrow,#rrow2{position:absolute;top:0;height:100%;display:flex;will-change:transform}
-#strip{width:min(100%,520px);height:80px;border-radius:16px}
-#rstrip{width:min(88%,460px);height:58px;border-radius:14px}
-.tk{width:36px;height:80px;position:relative;flex:none}
-.tk i{position:absolute;left:17px;top:16px;width:2px;height:38px;border-radius:1px;background:rgba(238,243,241,.75)}
-.tk.h i{transform:scaleY(.55);transform-origin:top;opacity:.7}
-.tk span{position:absolute;left:0;width:36px;top:58px;text-align:center;font-size:13px;color:var(--soft)}
-#needle{position:absolute;left:50%;top:8px;bottom:8px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--gold)}
-.small{transition:opacity .9s cubic-bezier(.45,0,.25,1);font-size:14px;color:var(--soft);margin:0;text-align:center;max-width:36em}
-.small,#mins,#msg,.link{background:var(--chip,var(--deep));border-radius:12px;padding:4px 14px}
-.quiet .ctl,.quiet .small{opacity:0;pointer-events:none}
-#bar{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));z-index:2;display:flex;gap:10px;padding:10px;background:var(--deep);border-radius:999px;transform:translate(-50%,160%);opacity:0;transition:transform .45s,opacity .45s,visibility 0s .45s;pointer-events:none;visibility:hidden}
-#bar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto;visibility:visible;transition:transform .45s,opacity .45s,visibility 0s}
-#bend{background:var(--gold);color:#2a1d05;border-color:var(--gold);font-weight:700}
-#credits{font-size:13px;max-width:30em}
-.quiet #credits{opacity:0;pointer-events:none}
 .link{border:0;color:var(--soft);text-decoration:underline;font-size:14px;min-height:44px}
-#chimes{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(100%,300px)}#chimes .pill{padding:0 10px;font-size:15px;min-height:40px}
-@media (max-height:600px){#chimes .pill{min-height:36px}}
-.hrow{width:min(100%,520px);display:flex;align-items:center;justify-content:space-between;padding:0 6px;min-height:34px}
-.cap{font-size:15px;font-weight:600;color:#d7e6e3;background:var(--chip,var(--deep));border-radius:10px;padding:2px 10px}
-.sw{background:none;border:0;padding:4px;cursor:pointer}
-.sw .knob{display:block;width:46px;height:28px;border-radius:999px;background:#2b5a60;position:relative;transition:background .3s}
-.sw .knob::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#eef3f1;transition:transform .3s}
-.sw[aria-checked=true] .knob{background:var(--gold)}.sw[aria-checked=true] .knob::after{transform:translateX(18px)}
-.sw:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:999px}
-.reveal{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;overflow:hidden;max-height:120px;transition:max-height .4s,opacity .4s}
-.reveal.hide{max-height:0;opacity:0;pointer-events:none}
-#rmins{font-size:26px;font-weight:700;line-height:1.1;background:var(--chip,var(--deep));border-radius:12px;padding:2px 12px}
-/* The breath after a share ends (drawn by "The breath" in the script). */
-#home{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
-#home.on{opacity:1}
-.colA,.colB{display:contents}
-@media (orientation:landscape) and (max-height:620px){
-  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-content:center;justify-items:center;padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));gap:0 20px}
-  #msg{grid-column:1/-1;min-height:0}
-  #msg:empty{display:none}
-  .colA,.colB{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
-  .colA .ctl.ruler{width:100%}
-  #strip,#rstrip{height:56px}.tk{height:56px}.tk i{top:8px;height:32px}#needle,#needle2{height:42px}
-  #refl .hrow{margin-top:4px}.startrow{margin-top:0}
-}
-.fsbtn{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:44px;height:44px;border-radius:12px;border:0;background:var(--chip,var(--deep));color:var(--soft);display:grid;place-items:center;transition:opacity .9s cubic-bezier(.45,0,.25,1)}
-.fsbtn[hidden]{display:none}
-.quiet .fsbtn{opacity:0;pointer-events:none}
-#installbtn{font-size:15px;min-height:42px;padding:0 16px}
-#installrow[hidden],#howto[hidden]{display:none}
-#howto{position:fixed;inset:0;z-index:5;background:rgba(4,14,16,.72);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
-#howto .sheet{width:min(100%,440px);background:var(--deep);border:1px solid var(--track);border-radius:20px;padding:20px 20px 16px;color:var(--ink);max-height:90vh;overflow:auto}
-#howto h2{font-size:20px;margin:0 0 10px;line-height:1.25}
-#howto ol{margin:0 0 10px;padding-left:22px;display:grid;gap:8px;font-size:16px}
-#howto .note{font-size:14px;color:var(--soft);margin:0 0 14px}
-#howto .pill{width:100%;background:var(--gold);color:#2a1d05;border-color:var(--gold);font-weight:700}
-.quiet #installrow{opacity:0;pointer-events:none}
-@media (max-height:820px){#app.inst #installbtn{min-height:38px}}
-@media (max-height:660px){#app.inst{gap:5px}}
-@media (max-height:600px){#app.inst{gap:4px}#app.inst #installbtn{min-height:34px;font-size:14px}}
-/* ---------- Start screen ---------- */
-main{gap:4px}
+
+/* Lengths and their rulers: Share (#strip) and Reflect (#rstrip) */
+.ruler{flex-direction:column;width:100%;gap:8px}
 .time{display:flex;flex-direction:column;align-items:center;line-height:.95;background:var(--chip,var(--bg));border-radius:18px;padding:2px 18px 4px}
-#mins,#rmins{background:none;padding:0;min-width:0;font-weight:200;letter-spacing:-.03em;line-height:.95;font-variant-numeric:tabular-nums}
-#mins{font-size:clamp(56px,11.5vh,92px)}
+#mins,#rmins{font-weight:200;letter-spacing:-.03em;line-height:.95;font-variant-numeric:tabular-nums}
+#mins{font-size:clamp(56px,11.5vh,92px);text-align:center}
 #rmins{font-size:clamp(46px,9vh,74px)}
 .unit{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);line-height:1.4}
-#strip,#rstrip{width:min(100%,520px);height:62px;border-radius:14px;background:var(--chip,var(--bg))}
-.tk{width:36px;height:62px}
-.tk i{left:17px;top:10px;height:36px;background:var(--tick)}
-.tk span{display:none}
-#needle,#needle2{position:absolute;left:50%;width:3px;margin-left:-1.5px;border-radius:2px;top:4px;bottom:auto;height:48px;background:var(--gold)}
+#strip,#rstrip{user-select:none;-webkit-user-select:none;position:relative;overflow:hidden;touch-action:none;cursor:grab;width:min(100%,520px);height:62px;border-radius:14px;background:var(--chip,var(--bg));-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
+#strip.lock,#rstrip.lock{opacity:.6}
+#strip.kfocus,#rstrip.kfocus{outline:2px solid var(--gold);outline-offset:3px}   /* its screen-reader slider has focus */
+#rrow,#rrow2{position:absolute;top:0;height:100%;display:flex;will-change:transform}
+.tk{width:36px;height:62px;position:relative;flex:none}
+.tk i{position:absolute;left:17px;top:10px;width:2px;height:36px;border-radius:1px;background:var(--tick)}
+.tk.h i{transform:scaleY(.55);transform-origin:top;opacity:.7}
+#needle,#needle2{position:absolute;left:50%;width:3px;margin-left:-1.5px;border-radius:2px;top:4px;height:48px;background:var(--gold)}
+
+/* Reflect after: a switch, and the reflection's length below it */
+.hrow{width:min(100%,520px);display:flex;align-items:center;justify-content:space-between;padding:0 6px;min-height:34px}
 #refl .hrow{width:min(100%,400px);margin-top:14px;padding:0 4px}
-.cap{font-size:15px;font-weight:400;color:var(--ink)}
-.reveal{display:grid;grid-template-rows:1fr;max-height:none;overflow:visible;transition:grid-template-rows .48s cubic-bezier(.22,.8,.24,1)}
-.reveal.hide{grid-template-rows:0fr;max-height:none;opacity:1}
-.reveal>.rin{min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;transition:opacity .36s ease,transform .48s cubic-bezier(.22,.8,.24,1)}
-.reveal.hide>.rin{opacity:0;transform:translateY(-10px)}
+.cap{font-size:15px;font-weight:400;color:var(--ink);background:var(--chip,var(--deep));border-radius:10px;padding:2px 10px}
+.sw{background:none;border:0;padding:4px;cursor:pointer}
+.sw .knob{display:block;width:46px;height:28px;border-radius:999px;background:#2b5a60;position:relative;transition:background .3s}
+.sw .knob::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#eef3f1;transition:transform .38s cubic-bezier(.3,1.35,.5,1)}
+.sw[aria-checked=true] .knob{background:var(--gold)}.sw[aria-checked=true] .knob::after{transform:translateX(18px)}
+.sw:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:999px}
 /* Switching Reflect on, the buttons below slide down at once to make room, and the reflection
    ruler appears once the room is there. Switching it off, the ruler fades first, then the room closes. */
-.reveal>.rin{transition:opacity .3s ease .42s,transform 0s .42s}
-.reveal.hide>.rin{transition:opacity .18s ease,transform 0s .18s}
-.reveal.hide{transition:grid-template-rows .48s cubic-bezier(.22,.8,.24,1) .15s}
-.sw .knob::after{transition:transform .38s cubic-bezier(.3,1.35,.5,1)}
+.reveal{display:grid;grid-template-rows:1fr;align-items:center;gap:6px;width:100%;transition:grid-template-rows .48s cubic-bezier(.22,.8,.24,1)}
+.reveal.hide{grid-template-rows:0fr;pointer-events:none;transition:grid-template-rows .48s cubic-bezier(.22,.8,.24,1) .15s}
+.reveal>.rin{min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;transition:opacity .3s ease .42s,transform 0s .42s}
+.reveal.hide>.rin{opacity:0;transform:translateY(-10px);transition:opacity .18s ease,transform 0s .18s}
+
+/* Start, sounds, colors */
 .startrow{flex-direction:column;gap:0;margin-top:12px;width:100%}
-#go{width:100%;max-width:300px;min-height:60px;border-radius:20px;font-size:19px;color:var(--accink)}
-#bend{color:var(--accink)}
+#go{width:100%;max-width:300px;min-height:60px;padding:0 28px;border-radius:20px;background:var(--gold);border-color:var(--gold);color:var(--accink);font-weight:700;font-size:19px}
 #reset{min-height:36px;background:none}
 #chimes{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;width:min(100%,380px);max-width:380px;border:1.5px solid var(--track);border-radius:16px;overflow:hidden;background:var(--chip,var(--bg))}
 #chimes .snd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;border:0;background:none;font-size:12px;line-height:1.2;white-space:nowrap}
@@ -144,12 +96,48 @@ main{gap:4px}
 .card{position:relative;height:58px;border-radius:16px;overflow:hidden;border:2px solid var(--track);padding:0;text-align:left}
 .card[aria-pressed=true]{border-color:var(--gold)}
 .card svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:58%;display:block}
+
+/* More info */
 #credits{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:4;margin:0 auto;max-width:440px;background:var(--deep);border:1.5px solid var(--track);border-radius:18px;padding:12px 16px 6px;text-align:left;font-size:13px;line-height:1.5;color:var(--soft)}
 #credits p{margin:0 0 8px}
 #credits a{color:var(--gold)}
 #credits .howto{color:var(--ink)}
 .quiet #credits{display:none}
-/* Shorter screens: everything a little more compact, so it all fits without scrolling. */
+
+/* Full screen and Add to Home Screen */
+.fsbtn{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:44px;height:44px;border-radius:12px;border:0;background:var(--chip,var(--deep));color:var(--soft);display:grid;place-items:center;transition:opacity .9s cubic-bezier(.45,0,.25,1)}
+.fsbtn[hidden]{display:none}
+.quiet .fsbtn,.quiet #installrow{opacity:0;pointer-events:none}
+#installbtn{font-size:15px;min-height:42px;padding:0 16px}
+#installrow[hidden],#howto[hidden]{display:none}
+#howto{position:fixed;inset:0;z-index:5;background:rgba(4,14,16,.72);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+#howto .sheet{width:min(100%,440px);background:var(--deep);border:1px solid var(--track);border-radius:20px;padding:20px 20px 16px;color:var(--ink);max-height:90vh;overflow:auto}
+#howto h2{font-size:20px;margin:0 0 10px;line-height:1.25}
+#howto ol{margin:0 0 10px;padding-left:22px;display:grid;gap:8px;font-size:16px}
+#howto .note{font-size:14px;color:var(--soft);margin:0 0 14px}
+#howto .pill{width:100%;background:var(--gold);color:#2a1d05;border-color:var(--gold);font-weight:700}
+@media (max-height:820px){#app.inst #installbtn{min-height:38px}}
+@media (max-height:660px){#app.inst{gap:5px}}
+@media (max-height:600px){#app.inst{gap:4px}#app.inst #installbtn{min-height:34px;font-size:14px}}
+
+/* ---------- During a share ---------- */
+#bar{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));z-index:2;display:flex;gap:10px;padding:10px;background:var(--deep);border-radius:999px;transform:translate(-50%,160%);opacity:0;transition:transform .45s,opacity .45s,visibility 0s .45s;pointer-events:none;visibility:hidden}
+#bar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto;visibility:visible;transition:transform .45s,opacity .45s,visibility 0s}
+#bend{background:var(--gold);border-color:var(--gold);color:var(--accink);font-weight:700}
+/* The breath after a share ends (drawn by "The breath" in the script) */
+#home{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+#home.on{opacity:1}
+
+/* ---------- Screen sizes ---------- */
+/* Short landscape screens: the menu in two columns. */
+@media (orientation:landscape) and (max-height:620px){
+  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;justify-items:center;padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+  #msg{grid-column:1/-1;min-height:0}
+  #msg:empty{display:none}
+  .colA,.colB{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+  .colA .ctl.ruler{width:100%}
+}
+/* Shorter portrait screens: everything a little more compact, so it all fits without scrolling. */
 @media (max-height:760px) and (orientation:portrait){
   main{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:2px}
   #mins{font-size:clamp(50px,10vh,92px)}#rmins{font-size:clamp(42px,8vh,74px)}
@@ -159,8 +147,6 @@ main{gap:4px}
   #chimes .snd{min-height:48px}.card{height:50px}#looks{gap:8px}
   .link{min-height:34px}
 }
-.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;opacity:0}
-#strip.kfocus,#rstrip.kfocus{outline:2px solid var(--gold);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -168,7 +154,7 @@ main{gap:4px}
 <div id="rbase"></div><canvas id="wcv"></canvas>
     <canvas id="strokes"></canvas>
 </div><div id="ttleft" class="tt"></div></div>
-<div id="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0"></div>
+<div id="sr" class="sr" aria-live="polite" style="opacity:1"></div>
 <canvas id="home" aria-hidden="true"></canvas>
 <div id="howto" role="dialog" aria-modal="true" aria-labelledby="howtoT" hidden>
   <div class="sheet">
@@ -480,7 +466,10 @@ function makeRuler(strip, input, row, tickClass, stepPx, list, get, set) {
     const d = ARROWS[e.key];
     if (d) { e.preventDefault(); step(d); }
   });
-  addEventListener('resize', () => place(null));
+  // Re-centers when the ruler's own width changes (turning the phone included).
+  const recenter = () => { if (!dragging) place(null); };
+  addEventListener('resize', recenter);
+  try { new ResizeObserver(recenter).observe(strip); } catch (e) {}
 
   return {
     place,
@@ -497,26 +486,25 @@ const reflectRuler = makeRuler($('rstrip'), $('reflin'), $('rrow2'), 'tk', 36, R
 // Three layers, turned on their side in landscape so the color always rises
 // along the long side of the screen:
 //   #rbase    the finished share color, under a reflection (a plain gradient)
-//   #strokes  faint brush strokes: drawn once, fading in and out with the menu
 //   #wcv      the water and its two waves
+//   #strokes  the tick marks, drawn with the water (they change color as it covers them)
 // While a share runs, the water is redrawn every frame (no skipped frames, so
 // the waves move evenly), but only the band around the waterline: the water
 // below it doesn't change between frames.
 
-const F = id => $(id);
-const wcv = F('wcv'), wx = wcv.getContext('2d');
+const wcv = $('wcv'), wx = wcv.getContext('2d');
 const fl = { W: 0, H: 0, w: 0, h: 0, dpr: 1, strokeKey: '', colorKey: '', gradKey: '', band: null, raf: 0, ticks: [], off: null };
 
 // Sizes the layers for the screen. Returns true if the size changed.
 function layout() {
-  const W = F('flood').clientWidth, H = F('flood').clientHeight;
+  const W = $('flood').clientWidth, H = $('flood').clientHeight;
   if (W === fl.W && H === fl.H) return false;
   const land = W > H, w = land ? H : W, h = land ? W : H, dpr = Math.min(2, devicePixelRatio || 1);
   Object.assign(fl, { W, H, w, h, dpr, strokeKey: '', gradKey: '', band: null });
-  const st = F('stage').style;
+  const st = $('stage').style;
   st.width = w + 'px'; st.height = h + 'px';
   st.transform = land ? `matrix(0,1,-1,0,${W},0)` : 'none';
-  for (const cv of [wcv, F('strokes')]) {
+  for (const cv of [wcv, $('strokes')]) {
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
   }
@@ -548,7 +536,7 @@ function paintColors() {
   const c = waterColors(), key = look + phase;
   if (key === fl.colorKey) return;
   fl.colorKey = key;
-  const rb = F('rbase');
+  const rb = $('rbase');
   rb.style.background = c.base ? `linear-gradient(to top, ${rgb(c.base[0])}, ${rgb(c.base[1])})` : 'none';
   rb.style.display = c.base ? 'block' : 'none';
 }
@@ -594,7 +582,7 @@ function wavePositions(p, run, T, taper) {
 // Draws the water. With full = false, only the band around the waterline
 // (this frame's and the last frame's) is cleared and redrawn.
 function drawWater(t, full) {
-  const W = wcv.width, H = wcv.height, T = total(), sx = F('strokes').getContext('2d');
+  const W = wcv.width, H = wcv.height, T = total(), sx = $('strokes').getContext('2d');
   // Time is read from the frame clock while a share runs, so the water moves in even steps
   // with the screen's refresh. Paused, it stays exactly where it stopped (ripples included).
   let run = ran();
@@ -668,7 +656,7 @@ function drawWater(t, full) {
     sx.fillStyle = g; sx.beginPath(); sx.ellipse(W / 2, y, W * 0.42, lw, 0, 0, 7); sx.fill();
   };
   const holdMarks = fl.tickHold && performance.now() < fl.tickHold;   // old marks still fading out: leave them
-  const tf = full || fl.tickFull || tt.on || tt.was; if (!holdMarks) { fl.tickFull = false; tt.was = tt.on; }
+  const tf = full || fl.tickFull || tt.on; if (!holdMarks) fl.tickFull = false;
   if (!holdMarks) {
     const ty0 = tf ? 0 : y0, ty1 = tf ? H : Math.min(H, Math.ceil(y1 + fade + 2 * lw));
     sx.save();
@@ -711,6 +699,7 @@ function drawWater(t, full) {
 
 function frame(t) {
   fl.raf = 0;
+  if (layout()) return buildFlood();   // the screen turned: start the drawing afresh
   drawWater(t, false);
   if (state === 'running') fl.raf = requestAnimationFrame(frame);
 }
@@ -723,7 +712,13 @@ function buildFlood() {
   drawWater(performance.now(), true);
   if (state === 'running') fl.raf = requestAnimationFrame(frame);
 }
-addEventListener('resize', () => { if (layout()) buildFlood(); });
+// Re-measure whenever the screen's size really changes. Phones can send their "resize" signal
+// partway through turning, before the final size is known, so the timer also watches the
+// water area itself, and checks it on every frame while a share runs.
+const relayout = () => { if (layout()) buildFlood(); };
+addEventListener('resize', relayout);
+addEventListener('orientationchange', () => [100, 400, 1000].forEach(ms => setTimeout(relayout, ms)));
+try { new ResizeObserver(relayout).observe($('flood')); } catch (e) {}
 try { reducedMotion.addEventListener('change', buildFlood); } catch (e) { try { reducedMotion.addListener(buildFlood); } catch (_) {} }
 
 /* ---------- Playing a sound ---------- */
@@ -799,12 +794,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const say = text => { $('msg').textContent = text; };
 const announce = text => { const e = $('sr'); e.textContent = ''; setTimeout(() => { e.textContent = text; }, 60); };
 
-// Hides the menu while a share runs (and fades the brush strokes in).
+// Hides the menu while a share runs (and fades the tick marks in).
 let quietT = 0;
 function quiet(on) {
   clearTimeout(quietT);
-  if (on) quietT = setTimeout(() => { app.classList.add('quiet'); menuHidden(true); if (!fl.tickHold) F('strokes').classList.add('on'); }, 0);
-  else { app.classList.remove('quiet'); menuHidden(false); F('strokes').classList.remove('on'); }
+  if (on) quietT = setTimeout(() => { app.classList.add('quiet'); menuHidden(true); if (!fl.tickHold) $('strokes').classList.add('on'); }, 0);
+  else { app.classList.remove('quiet'); menuHidden(false); $('strokes').classList.remove('on'); }
 }
 // While the menu is faded out (during a share, and on the end screen), screen readers skip it
 // too, and find one button instead: "Show share controls", or "Back to the menu" at the end.
@@ -847,7 +842,7 @@ function showAll() {
 
 /* ---------- Running a share ---------- */
 
-// No per-frame work: one timer wakes the page when the phase ends.
+// One timer wakes the page when the phase ends (the drawing runs on its own, frame by frame).
 let endT = 0;
 function scheduleEnd() {
   clearTimeout(endT);
@@ -859,7 +854,7 @@ function phaseEnd() {
   if (phase === 'share' && reflectOn) {
     ring(); announce(`Share time is up. Reflection started, ${spoken(rmins)}.`);
     // The share's tick marks fade out first; only then are the reflection's drawn and faded in.
-    const st = F('strokes'); st.classList.remove('on'); fl.tickHold = performance.now() + 950;
+    const st = $('strokes'); st.classList.remove('on'); fl.tickHold = performance.now() + 950;
     setTimeout(() => { fl.tickHold = 0; fl.tickFull = true; if (state === 'running') st.classList.add('on'); }, 950);
     phase = 'reflect'; elapsed = 0; extra = 0; t0 = now();
     persist(); buildFlood(); scheduleEnd();
@@ -868,7 +863,7 @@ function phaseEnd() {
   elapsed = total(); state = 'done'; persist();
   announce('Time is up. Tap anywhere to return.');
   controls(false); ring(); unwake(); clearTimeout(quietT); app.classList.add('quiet'); menuHidden(true);
-  F('strokes').classList.remove('on');   // the tick marks fade out before the breath begins
+  $('strokes').classList.remove('on');   // the tick marks fade out before the breath begins
   showRippleLater(); say(''); $('go').textContent = 'Next share';
   buildFlood(); showAll();
 }
@@ -891,7 +886,7 @@ async function start() {
   } else announce('Resumed.');
   state = 'running'; t0 = now(); persist();
   $('go').textContent = 'Pause'; say('');
-  F('flood').classList.remove('hold');
+  $('flood').classList.remove('hold');
   wake(); quiet(true); showAll(); buildFlood(); scheduleEnd();
 }
 
@@ -900,7 +895,7 @@ function pause() {
   controls(false); clearTimeout(endT);
   elapsed += now() - t0; state = 'paused'; persist();
   buildFlood(); showAll(); $('go').textContent = 'Resume'; say('Paused');
-  unwake(); quiet(false); F('flood').classList.add('hold');
+  unwake(); quiet(false); $('flood').classList.add('hold');
 }
 
 function reset() {
@@ -908,7 +903,7 @@ function reset() {
   clearTimeout(rippleT); breathStop();
   clearTimeout(endT); controls(false); persist();
   say(''); $('go').textContent = 'Start share';
-  F('flood').classList.remove('hold');
+  $('flood').classList.remove('hold');
   unwake(); quiet(false); buildFlood(); showAll();
 }
 
@@ -927,39 +922,37 @@ function restore() {
     // A share that was running keeps counting the time the page was away.
     elapsed = num(r.elapsed, 0, total()) + (r.state === 'running' ? num(now() - num(r.t0, 0, now()), 0, total()) : 0);
     if (elapsed >= total()) { elapsed = total(); state = 'done'; $('go').textContent = 'Next share'; }
-    else { state = 'paused'; $('go').textContent = 'Resume'; say('Paused'); F('flood').classList.add('hold'); }
+    else { state = 'paused'; $('go').textContent = 'Resume'; say('Paused'); $('flood').classList.add('hold'); }
     persist();
   } catch (e) {}
 }
 
 /* ---------- Pause / End / +1 min, revealed by a tap ---------- */
 
-// The same tap shows the time gone, in the water just under its surface, and the time
-// left, just above it. They fade away with the controls. Under 5 minutes they count
-// minutes and seconds; longer ones show whole minutes (and seconds in the last minute).
-const tt = { on: false, was: false };
-const ttText = (ms, word) => {
-  const s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60), r = s % 60;
-  const t = s < 60 ? s + ' sec' : total() < 5 * 60000 ? m + ' min' + (r ? ' ' + r + ' sec' : '') : Math.round(s / 60) + ' min';
-  return t + ' ' + word;
+// The same tap shows the time left, fading away with the controls. Shares under 5 minutes
+// count minutes and seconds; longer ones show whole minutes (and seconds in the last minute).
+const tt = { on: false };
+const timeLeft = () => {
+  const s = Math.max(0, Math.round((total() - ran()) / 1000)), m = Math.floor(s / 60), r = s % 60;
+  return (s < 60 ? s + ' sec' : total() < 5 * 60000 ? m + ' min' + (r ? ' ' + r + ' sec' : '') : Math.round(s / 60) + ' min') + ' left';
 };
 function showTimes(on) {
   on = on && state === 'running';
   if (on === tt.on) { if (on) placeTimes(); return; }
-  tt.on = on;
+  tt.on = on; fl.tickFull = true;   // redraw the marks, closing or opening the gap under the text
   if (on) { tt.side = null; tt.swap = 0; placeTimes(); }
-  F('ttleft').classList.toggle('on', on);
+  $('ttleft').classList.toggle('on', on);
 }
 function placeTimes() {
-  const L = F('ttleft'), d = fl.dpr || 1, land = fl.W > fl.H;
+  const L = $('ttleft'), d = fl.dpr || 1, land = fl.W > fl.H;
   if (fl.surf == null || !fl.ttC) return;
   const size = Math.max(16, Math.min(fl.W, fl.H) * 0.065), pad = size * 1.25;
-  const lt = ttText(total() - ran(), 'left');
+  const lt = timeLeft();
   if (L.textContent !== lt) L.textContent = lt;
   if (L.style.fontSize !== size + 'px') L.style.fontSize = size + 'px';
   // Over the first half it sits just above the water, in the water's color; over the second
-  // half it sits in the water, in the color being covered. A box of the color around it
-  // hides any tick mark behind the words.
+  // half it sits in the water, in the color being covered. Tick marks fade out under the
+  // words (see drawWater).
   const surf = fl.surf / d, low = fl.low / d, h = fl.h, want = ran() >= total() / 2;
   // Crossing halfway, the text fades out where it is, then fades in on the other side,
   // as slowly as the tick marks do.
@@ -1125,7 +1118,7 @@ function breathStart() {
 }
 function breathStop() { cancelAnimationFrame(breath.raf); breath.raf = 0; $('home').classList.remove('on'); }
 
-// The ripple appears after the sound has finished.
+// The breath appears after the sound has finished.
 let rippleT = 0;
 function showRippleLater() {
   clearTimeout(rippleT);
@@ -1164,7 +1157,7 @@ onTap('bpause', pause);
 onTap('bend', reset);
 onTap('srctl', () => {
   if (state === 'done') { reset(); return; }
-  if (state === 'running') { controls(true); $('bpause').focus(); announce(ttText(total() - ran(), 'left') + '.'); }
+  if (state === 'running') { controls(true); $('bpause').focus(); announce(timeLeft() + '.'); }
 });
 onTap('bplus', () => { if (state !== 'running') return; extra += 60000; persist(); buildFlood(); scheduleEnd(); controls(true); });
 const showCredits = open => { $('credits').hidden = !open; $('credbtn').setAttribute('aria-expanded', open); };

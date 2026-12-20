@@ -1,5 +1,5 @@
 // Share Timer offline support. Change VERSION whenever you update the site.
-const VERSION = 'share-timer-v18';
+const VERSION = 'share-timer-v19';
 const CORE = [
   './', './index.html',
   './manifest-warm.webmanifest', './manifest-cool.webmanifest',
