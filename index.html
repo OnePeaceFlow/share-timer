@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-6HIFV7n/dqs8fPZNGRj/H9abNsLluFvd7lxvXewx16w='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-1VpGlvoG/PGVfNV5KfSRSW93P0p0vSKlg2CwfBenJqc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A gentle, silent visual timer for empathy shares and listening circles.">
@@ -36,7 +36,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #strokes{opacity:0;transition:opacity .9s linear}
 #strokes.on{opacity:1}
 /* The time left, shown with the controls */
-.tt{position:absolute;left:0;top:0;font-weight:600;padding:.05em .35em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s ease;will-change:transform}
+.tt{position:absolute;left:0;top:0;font-weight:400;padding:.05em .35em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s ease;will-change:transform}
 .tt.on{opacity:1;transition:opacity .35s ease}
 #safe{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 
@@ -45,7 +45,7 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 .colA,.colB{display:contents}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;transition:opacity .9s cubic-bezier(.45,0,.25,1);max-width:640px}
 .quiet .ctl{opacity:0;pointer-events:none}
-#msg{transition:opacity .9s cubic-bezier(.45,0,.25,1);font-size:24px;font-weight:700;min-height:40px;text-align:center}
+#msg{transition:opacity .9s cubic-bezier(.45,0,.25,1);font-size:24px;font-weight:300;letter-spacing:.04em;min-height:40px;text-align:center}
 #msg:empty{visibility:hidden}
 #msg,.link{background:var(--chip,var(--deep));border-radius:12px;padding:4px 14px}
 .pill{white-space:nowrap;min-height:46px;min-width:46px;padding:0 16px;border-radius:999px;border:1.5px solid var(--track);background:var(--deep)}
@@ -54,28 +54,32 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 
 /* Lengths and their rulers: Share (#strip) and Reflect (#rstrip) */
 .ruler{flex-direction:column;width:100%;gap:8px}
-.time{display:flex;flex-direction:column;align-items:center;line-height:.95;background:var(--chip,var(--bg));border-radius:18px;padding:2px 18px 4px}
-#mins,#rmins{font-weight:200;letter-spacing:-.03em;line-height:.95;font-variant-numeric:tabular-nums}
-#mins{font-size:clamp(56px,11.5vh,92px);text-align:center}
-#rmins{font-size:clamp(46px,9vh,74px)}
+.time{display:flex;flex-direction:column;align-items:center;margin-top:-.35em}
 .unit{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);line-height:1.4}
-#strip,#rstrip{user-select:none;-webkit-user-select:none;position:relative;overflow:hidden;touch-action:none;cursor:grab;width:min(100%,520px);height:62px;border-radius:14px;background:var(--chip,var(--bg));-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
+/* Each length is a sideways wheel: the chosen number faces you, the others only hint that it turns. */
+#strip,#rstrip{user-select:none;-webkit-user-select:none;position:relative;overflow:hidden;overflow-x:clip;overflow-y:visible;touch-action:none;cursor:grab;width:min(100%,520px);flex:none}
+#strip{--nsz:clamp(58px,10.5vh,84px)}
+#rstrip{--nsz:clamp(48px,8.5vh,68px)}
 #strip.lock,#rstrip.lock{opacity:.6}
-#strip.kfocus,#rstrip.kfocus{outline:2px solid var(--gold);outline-offset:3px}   /* its screen-reader slider has focus */
-#rrow,#rrow2{position:absolute;top:0;height:100%;display:flex;will-change:transform}
-.tk{width:36px;height:62px;position:relative;flex:none}
-.tk i{position:absolute;left:17px;top:10px;width:2px;height:36px;border-radius:1px;background:var(--tick)}
-.tk.h i{transform:scaleY(.55);transform-origin:top;opacity:.7}
-#needle,#needle2{position:absolute;left:50%;width:3px;margin-left:-1.5px;border-radius:2px;top:4px;height:48px;background:var(--gold)}
+#strip.kfocus,#rstrip.kfocus{outline:2px solid var(--gold);outline-offset:3px;border-radius:14px}   /* its screen-reader slider has focus */
+#rrow,#rrow2{position:absolute;inset:0}
+/* The band takes its height from a hidden number drawn in the device's own font at that font's natural
+   height (.wsize), so it is exactly as tall as this device draws numbers, and "minutes" and everything below
+   are pushed down by that much. Nothing is sized by guesswork, so nothing can end up on top of anything else.
+   The wheel's numbers sit over it, drawn the same way. */
+.wsize,.wn{font-size:var(--nsz);font-weight:200;letter-spacing:-.03em;line-height:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wsize{visibility:hidden;text-align:center}
+.wn{position:absolute;left:50%;top:0;font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform,opacity;opacity:0;pointer-events:none}
 
 /* Reflect after: a switch, and the reflection's length below it */
 .hrow{width:min(100%,520px);display:flex;align-items:center;justify-content:space-between;padding:0 6px;min-height:34px}
 .cap{font-size:15px;font-weight:400;color:var(--ink);background:var(--chip,var(--deep));border-radius:10px;padding:2px 10px}
 .rhead{width:min(100%,420px);margin-top:12px;display:flex;align-items:center;gap:10px}
-.seg{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--track);border-radius:16px;overflow:hidden;background:var(--chip,var(--bg))}
-.seg button{border:0;background:none;min-height:40px;padding:6px 4px;font-size:15px;line-height:1.2;transition:background .3s,color .3s,box-shadow .3s}
-.seg button+button{border-left:1.5px solid var(--track)}
-.seg button[aria-pressed=true]{background:var(--gold);color:var(--accink);font-weight:600}
+/* Chosen settings get a rounded gold outline (only Start share is solid gold): each choice is its own rounded
+   button inside the group's frame, so the outline's corners are never cut off. */
+.seg{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;border:1.5px solid var(--track);border-radius:16px;background:var(--chip,var(--bg))}
+.seg button{border:0;border-radius:12px;background:none;min-height:36px;padding:6px 4px;font-size:15px;line-height:1.2;transition:background .3s,color .3s,box-shadow .3s}
+.seg button[aria-pressed=true]{color:var(--gold);font-weight:600;box-shadow:inset 0 0 0 2px var(--gold)}
 .seg button:focus-visible{outline-offset:-4px}
 .seg button:disabled{opacity:.6;cursor:default}
 .rline{margin:4px 0 0;font-size:13px;line-height:1.3;color:var(--soft);text-align:center;min-height:1.3em}
@@ -87,24 +91,23 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 .reveal.hide>.rin{opacity:0;transform:translateY(-10px);transition:opacity .18s ease,transform 0s .18s}
 
 /* Start, sounds, colors */
-.startrow{flex-wrap:nowrap;gap:10px;margin-top:12px;width:100%;max-width:340px;transition:opacity .45s ease}
+.startrow{flex-wrap:nowrap;gap:10px;margin-top:18px;width:100%;max-width:340px;transition:opacity .45s ease}
 .startrow.leaving{opacity:0}   /* Reset from the pause screen: the pair fades out, then Start share fades in */
 #go{flex:1 1 0;max-width:300px;min-height:60px;padding:0 28px;border-radius:20px;background:var(--gold);border-color:var(--gold);color:var(--accink);font-weight:700;font-size:19px}
 #reset{display:none;flex:1 1 0;min-height:60px;border-radius:20px;background:none;font-weight:600;font-size:19px}
 .startrow.paused #reset{display:block}
 .startrow.paused #go{max-width:none}
 /* Sounds and colors side by side, the chosen one's name centered under each */
-.picks{margin-top:auto;display:grid;align-items:stretch;grid-template-columns:minmax(0,1fr) 104px;column-gap:8px;row-gap:4px;width:min(100%,380px)}
+.picks{margin-top:auto;display:grid;align-items:stretch;grid-template-columns:minmax(0,1fr) 150px;column-gap:8px;row-gap:4px;width:min(100%,380px)}
 .lbl{font-size:12px;color:var(--soft);text-align:center;line-height:1.3}
-#chimes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1.5px solid var(--track);border-radius:16px;overflow:hidden;background:var(--chip,var(--bg))}
-#chimes .snd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:6px 2px;border:0;background:none;font-size:12px;line-height:1.2;white-space:nowrap}
-#chimes .snd+.snd{border-left:1.5px solid var(--track)}
-#chimes .snd[aria-pressed=true]{background:var(--gold);color:var(--accink)}
-#chimes svg{width:22px;height:22px;flex:none}
+#chimes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px;border:1.5px solid var(--track);border-radius:16px;background:var(--chip,var(--bg))}
+#chimes .snd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;padding:6px 2px;border:0;border-radius:12px;background:none;font-size:12px;line-height:1.2;white-space:nowrap}
+#chimes .snd[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+#chimes svg{width:40px;height:40px;flex:none}
 #looks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.card{position:relative;border-radius:12px;overflow:hidden;border:2px solid var(--track);padding:0;text-align:left}
+.card{position:relative;border-radius:14px;overflow:hidden;border:2px solid var(--track);padding:0;text-align:left}
 .card[aria-pressed=true]{border-color:var(--gold)}
-.card svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:58%;display:block}
+.card svg{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:calc(58% + 1px);display:block}
 
 /* More info */
 #credits{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:4;margin:0 auto;max-width:440px;background:var(--deep);border:1.5px solid var(--track);border-radius:18px;padding:12px 16px 6px;text-align:left;font-size:13px;line-height:1.5;color:var(--soft)}
@@ -132,7 +135,7 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 /* ---------- During a share ---------- */
 #bar{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));z-index:2;display:flex;gap:10px;padding:10px;background:var(--deep);border-radius:999px;transform:translate(-50%,160%);opacity:0;transition:transform .45s,opacity .45s,visibility 0s .45s;pointer-events:none;visibility:hidden}
 #bar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto;visibility:visible;transition:transform .45s,opacity .45s,visibility 0s}
-#bend{background:var(--gold);border-color:var(--gold);color:var(--accink);font-weight:700}
+#bpause{background:var(--gold);border-color:var(--gold);color:var(--accink);font-weight:700}   /* End, which can't be undone, stays plain */
 /* The breath after a share ends (drawn by "The breath" in the script) */
 #home{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
 #home.on{opacity:1}
@@ -145,20 +148,17 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
   #msg:empty{display:none}
   .colA,.colB{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
   .colA .ctl.ruler{width:100%}
-  .rhead{margin-top:6px}.seg button{min-height:36px}.rline{margin-top:2px;font-size:12px}
+  .rhead{margin-top:6px}.seg button{min-height:32px}.rline{margin-top:2px;font-size:12px}
 }
 /* Shorter portrait screens: everything a little more compact, so it all fits without scrolling. */
 @media (max-height:760px) and (orientation:portrait){
   main{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:2px}
-  #mins{font-size:clamp(50px,10vh,92px)}#rmins{font-size:clamp(42px,8vh,74px)}
-  #strip,#rstrip{height:52px}.tk{height:52px}.tk i{top:8px;height:30px}#needle,#needle2{height:40px}
-  .rhead{margin-top:6px}.seg button{min-height:36px}.rline{margin-top:2px;font-size:12px}
-  .startrow{margin-top:8px}#go,#reset{min-height:52px}
-  #chimes .snd{min-height:44px}
+  #strip{--nsz:clamp(50px,9.5vh,84px)}#rstrip{--nsz:clamp(42px,7.5vh,68px)}
+  .rhead{margin-top:6px}.seg button{min-height:32px}.rline{margin-top:2px;font-size:12px}
+  .startrow{margin-top:12px}#go,#reset{min-height:52px}
+  #chimes .snd{min-height:54px}#chimes svg{width:34px;height:34px}.picks{grid-template-columns:minmax(0,1fr) 128px}
   .link{min-height:34px}
 }
-/* The shortest screens: the reflection's number a little smaller, so the menu still fits. */
-@media (max-height:680px){#rmins{font-size:clamp(38px,7vh,74px)}}
 </style>
 </head>
 <body>
@@ -189,26 +189,23 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
   <div id="msg" aria-live="polite"></div>
   <div class="colA">
   <div class="ctl ruler">
-    <div class="time"><span id="mins">3</span><span class="unit" id="minsu">minutes</span></div>
-    <div id="strip" aria-hidden="true"><div id="rrow"></div><div id="needle"></div></div>
+    <div class="unit" aria-hidden="true">Share</div>
+    <div id="strip" aria-hidden="true"><div class="wsize">4½</div><div id="rrow"></div></div>
+    <div class="time" aria-hidden="true"><span id="mins" class="sr">3</span><span class="unit" id="minsu">minutes</span></div>
     <input type="range" class="sr" id="sharein" min="0" max="64" step="1" aria-label="Share length">
   </div>
   <div class="ctl ruler" id="refl">
-    <div class="rhead"><span class="cap" id="rlabel">Reflection</span>
+    <div class="rhead"><span class="unit" id="rlabel">Reflection</span>
       <div class="seg" id="rmode" role="group" aria-labelledby="rlabel"><button data-r="off">Off</button><button data-r="flow">Flow in</button><button data-r="tap">Tap in</button></div></div>
     <div class="reveal hide" id="rreveal"><div class="rin">
       <p class="rline" id="rline"></p>
-      <div class="time"><span id="rmins">1</span><span class="unit" id="rminsu">minute</span></div>
-      <div id="rstrip" aria-hidden="true"><div id="rrow2"></div><div id="needle2"></div></div>
+      <div id="rstrip" aria-hidden="true"><div class="wsize">4½</div><div id="rrow2"></div></div>
+      <div class="time" aria-hidden="true"><span id="rmins" class="sr">1</span><span class="unit" id="rminsu">minute</span></div>
       <input type="range" class="sr" id="reflin" min="0" max="64" step="1" aria-label="Reflection length">
     </div></div>
   </div>
   </div>
   <div class="colB">
-  <div class="ctl startrow" id="startrow">
-    <button class="pill" id="go">Start share</button>
-    <button class="pill" id="reset">Reset</button>
-  </div>
   <div class="ctl picks">
   <div id="chimes" role="group" aria-label="Sound at the end">
     <button class="snd" data-c="bird" aria-label="Bird"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c3 0 5-1 7-4 1.5-2.4 3.5-4 6-4 1.8 0 3 1 3.6 2.2L22 9l-2.3.9c0 5-3.7 8.6-9 8.6-3 0-5.4-1.6-7.7-4.5z"/><circle cx="16.3" cy="8.3" r=".6" fill="currentColor"/><path d="M9 18.3 7.5 21M12.5 18.4 12 21"/></svg></button>
@@ -218,6 +215,10 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
   </div>
   <div id="looks" role="group" aria-label="Colors"></div>
   <div class="lbl" id="sndname" aria-hidden="true"></div><div class="lbl" id="lookname" aria-hidden="true"></div>
+  </div>
+  <div class="ctl startrow" id="startrow">
+    <button class="pill" id="go">Start share</button>
+    <button class="pill" id="reset">Reset</button>
   </div>
   <div class="ctl">
     <button class="link" id="credbtn" aria-expanded="false" aria-controls="credits">More info</button>
@@ -423,17 +424,68 @@ function makeRuler(strip, input, row, tickClass, stepPx, list, get, set) {
   const valueAt = i => list[Math.max(0, Math.min(last, i))];
   const clamp = p => Math.max(0, Math.min(last * stepPx, p));
 
-  row.innerHTML = list.map(v =>
-    `<div class="${tickClass}${v % 1 ? ' h' : ''}"><i></i></div>`
-  ).join('');
+  const label = v => v < 1 ? '30' : v % 1 ? `${Math.floor(v)}½` : String(v);
+  row.innerHTML = list.map(v => `<div class="wn">${label(v)}</div>`).join('');
+  const items = [...row.children];
+  let shown = index(), tween = 0, lit = [], fs = 0, R = 0;
+  const sizer = strip.querySelector('.wsize');
+  // How far apart the numbers sit: measured from how wide this device's font draws two digits, so the
+  // chosen number and its neighbors keep a clear gap on every device (fonts differ a lot in width).
+  function measure() {
+    const cs = getComputedStyle(sizer), ctx = document.createElement('canvas').getContext('2d');
+    fs = parseFloat(cs.fontSize) || 80;
+    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const w2 = Math.max(ctx.measureText('88').width, ctx.measureText('4½').width) || fs * 1.15;
+    const side = 0.4 + 0.6 * Math.pow(Math.cos(0.64), 4);         // a neighbor's size, from draw() below
+    const want = (w2 / 2 * (1 + side) + fs * 0.28) / Math.sin(0.64);   // center half + neighbor half + gap
+    R = Math.min(want, strip.clientWidth * 0.48);
+  }
 
-  function place(p, animate) {
-    const x = strip.clientWidth / 2 - stepPx / 2 - (p != null ? p : index() * stepPx);
-    row.style.transition = animate ? 'transform .3s cubic-bezier(.2,.8,.2,1)' : 'none';
-    row.style.transform = `translateX(${x.toFixed(1)}px)`;
+  // Draws the wheel turned to position c (in numbers, fractions between them). The spread and the tilt
+  // follow this device's number size, so the wheel looks the same on every screen. The side numbers stay
+  // fairly large (a calm turn, as if close behind the front one); their color fades off steeply.
+  function draw(c) {
+    shown = c;
+    if (!fs) measure();
+    const now = [];
+    for (let i = Math.max(0, Math.floor(c - 3)); i <= Math.min(last, Math.ceil(c + 3)); i++) {
+      const o = i - c, th = o * 0.64, d = items[i];
+      if (Math.abs(th) > 1.5) continue;
+      const k = Math.cos(th), sc = 0.4 + 0.6 * Math.pow(k, 4);
+      d.style.opacity = (0.04 + 0.96 * Math.pow(k, 9)).toFixed(3);
+      d.style.color = Math.abs(o) < 0.5 ? 'var(--ink)' : 'var(--soft)';
+      d.style.transform = `translateX(calc(-50% + ${(Math.sin(th) * R).toFixed(1)}px)) perspective(${(fs * 4).toFixed(0)}px) rotateY(${(th * 60).toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+      now.push(d);
+    }
+    for (const d of lit) if (!now.includes(d)) d.style.opacity = 0;
+    lit = now;
+  }
+  // p: a dragged position in pixels, or null for the chosen length. animate: move there.
+  // The move is a soft spring that carries on at the speed the wheel already has (vel, in numbers
+  // per millisecond) and eases in gently from a standstill, so settling never starts with a jolt.
+  const SPRING = 11;   // how quickly it settles: about a third of a second, with no bounce
+  function place(p, animate, vel = 0) {
+    const to = p != null ? p / stepPx : index();
+    cancelAnimationFrame(tween);
+    if (!animate) return draw(to);
+    let x = shown, v = vel * 1000, lt = performance.now();
+    const run = t => {
+      const dt = Math.min(0.032, (t - lt) / 1000); lt = t;
+      for (let i = 0; i < 4; i++) {   // small steps keep it smooth even on a slow frame
+        const h = dt / 4; v += (-SPRING * SPRING * (x - to) - 2 * SPRING * v) * h; x += v * h;
+      }
+      if (Math.abs(x - to) < 0.002 && Math.abs(v) < 0.02) return draw(to);
+      draw(x); tween = requestAnimationFrame(run);
+    };
+    tween = requestAnimationFrame(run);
   }
   function moveTo(p) { pos = clamp(p); place(pos); set(valueAt(Math.round(pos / stepPx))); }
-  function settle() { dragging = false; set(valueAt(Math.round(pos / stepPx))); pos = 0; place(null, true); }
+  // Lands on the number the wheel would naturally come to rest at, keeping its speed (v, pixels per ms).
+  function settle(v = 0) {
+    dragging = false;
+    set(valueAt(Math.round(pos / stepPx + v / stepPx * 1000 / SPRING)));
+    pos = 0; place(null, true, v / stepPx);
+  }
   function begin(e) {
     cancelAnimationFrame(glide); dragging = true; x0 = e.clientX;
     o0 = pos = pos || index() * stepPx;   // grabbing mid-glide keeps the position
@@ -443,14 +495,14 @@ function makeRuler(strip, input, row, tickClass, stepPx, list, get, set) {
     if (!dragging) return;
     const a = samples[0], b = samples[samples.length - 1], dt = b[0] - a[0];
     let v = dt > 0 && performance.now() - b[0] < 80 ? -(b[1] - a[1]) / dt : 0;
-    if (Math.abs(v) < 0.3) return settle();
+    if (Math.abs(v) < 0.3) return settle(v);
     let lt = performance.now();
     const run = t => {
       const d = Math.min(40, t - lt); lt = t;
       pos += v * d; v *= Math.pow(0.9965, d);
       if (pos <= 0 || pos >= last * stepPx) v = 0;
       moveTo(pos);
-      if (Math.abs(v) < 0.03) return settle();
+      if (Math.abs(v) < 0.06) return settle(v);   // hand over to the spring while still moving gently
       glide = requestAnimationFrame(run);
     };
     glide = requestAnimationFrame(run);
@@ -462,6 +514,18 @@ function makeRuler(strip, input, row, tickClass, stepPx, list, get, set) {
     strip.setPointerCapture(e.pointerId);
     begin(e);
   });
+  // A mouse's scroll wheel or a trackpad's sideways swipe turns it one number at a time.
+  let wheelAcc = 0, wheelT = 0;
+  strip.addEventListener('wheel', e => {
+    if (state === 'running' || state === 'paused') return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    e.preventDefault();
+    const now = performance.now();
+    if (now - wheelT > 400) wheelAcc = 0;
+    wheelT = now; wheelAcc += d;
+    const steps = Math.trunc(wheelAcc / 40);
+    if (steps) { wheelAcc -= steps * 40; set(valueAt(index() + steps)); place(null, true); }
+  }, { passive: false });
   strip.addEventListener('pointermove', e => {
     if (lockedMove(e, begin) || !dragging) return;
     const n = performance.now();
@@ -469,13 +533,18 @@ function makeRuler(strip, input, row, tickClass, stepPx, list, get, set) {
     while (samples.length > 2 && n - samples[0][0] > 100) samples.shift();
     moveTo(o0 - (e.clientX - x0));
   });
-  strip.addEventListener('pointerup', () => { lockTouch = null; end(); });
+  strip.addEventListener('pointerup', e => {
+    lockTouch = null; end();
+    // On a computer, clicking a wheel hands it the arrow keys (through its slider; see below).
+    if (e.pointerType === 'mouse') input.focus({ preventScroll: true });
+  });
   strip.addEventListener('pointercancel', end);
   // The visible ruler is for touch and mouse. Screen readers (VoiceOver, TalkBack) and keyboards
   // use a standard slider kept in step with it, since phones only pass their adjust gestures to
   // built-in sliders.
   input.max = last;
-  input.addEventListener('focus', () => strip.classList.add('kfocus'));
+  // The outline shows only when the keyboard brought focus here (Tab), not after a mouse click.
+  input.addEventListener('focus', () => { try { if (input.matches(':focus-visible')) strip.classList.add('kfocus'); } catch (e) { strip.classList.add('kfocus'); } });
   input.addEventListener('blur', () => strip.classList.remove('kfocus'));
   input.addEventListener('input', () => {
     if (state === 'running') { input.value = index(); return; }
@@ -489,7 +558,7 @@ function makeRuler(strip, input, row, tickClass, stepPx, list, get, set) {
     if (d) { e.preventDefault(); step(d); }
   });
   // Re-centers when the ruler's own width changes (turning the phone included).
-  const recenter = () => { if (!dragging) place(null); };
+  const recenter = () => { fs = 0; if (!dragging) place(null); };   // the number size may change too
   addEventListener('resize', recenter);
   try { new ResizeObserver(recenter).observe(strip); } catch (e) {}
 
@@ -500,8 +569,8 @@ function makeRuler(strip, input, row, tickClass, stepPx, list, get, set) {
   };
 }
 
-const shareRuler = makeRuler($('strip'), $('sharein'), $('rrow'), 'tk', 36, SHARE_STEPS, () => mins, setMins);
-const reflectRuler = makeRuler($('rstrip'), $('reflin'), $('rrow2'), 'tk', 36, REFLECT_STEPS, () => rmins, setRMins);
+const shareRuler = makeRuler($('strip'), $('sharein'), $('rrow'), 'tk', 74, SHARE_STEPS, () => mins, setMins);
+const reflectRuler = makeRuler($('rstrip'), $('reflin'), $('rrow2'), 'tk', 74, REFLECT_STEPS, () => rmins, setRMins);
 
 /* ---------- The rising color ---------- */
 
