@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-1VpGlvoG/PGVfNV5KfSRSW93P0p0vSKlg2CwfBenJqc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ez2pbjVhVoAheSz5vtWgo1/ZH4mHXI88T0VNaQI827E=' 'sha256-mVDfDCnnM7dBzAFj4VWgJk7babAyFwDmf0HUSGdPsKM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A gentle, silent visual timer for empathy shares and listening circles.">
@@ -77,11 +77,13 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 .rhead{width:min(100%,420px);margin-top:12px;display:flex;align-items:center;gap:10px}
 /* Chosen settings get a rounded gold outline (only Start share is solid gold): each choice is its own rounded
    button inside the group's frame, so the outline's corners are never cut off. */
-.seg{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;border:1.5px solid var(--track);border-radius:16px;background:var(--chip,var(--bg))}
-.seg button{border:0;border-radius:12px;background:none;min-height:36px;padding:6px 4px;font-size:15px;line-height:1.2;transition:background .3s,color .3s,box-shadow .3s}
+.seg{flex:1;display:grid;grid-template-columns:repeat(3,minmax(max-content,1fr));gap:4px;padding:3px;border:1.5px solid var(--track);border-radius:16px;background:var(--chip,var(--bg))}
+.seg button{border:0;border-radius:12px;background:none;min-height:36px;padding:6px 4px;font-size:15px;line-height:1.2;white-space:nowrap;transition:background .3s,color .3s,box-shadow .3s}
 .seg button[aria-pressed=true]{color:var(--gold);font-weight:600;box-shadow:inset 0 0 0 2px var(--gold)}
 .seg button:focus-visible{outline-offset:-4px}
 .seg button:disabled{opacity:.6;cursor:default}
+/* Smallest phones: a little tighter so the longer words (and other languages) stay on one line. */
+@media (max-width:360px){.rhead{gap:8px}.seg button{font-size:13.5px;padding:6px 3px}}
 .rline{margin:4px 0 0;font-size:13px;line-height:1.3;color:var(--soft);text-align:center;min-height:1.3em}
 /* Choosing a reflection, the buttons below slide down at once to make room, and the reflection
    ruler appears once the room is there. Switching it off, the ruler fades first, then the room closes. */
@@ -114,6 +116,8 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 #credits p{margin:0 0 8px}
 #credits a{color:var(--gold)}
 #credits .howto{color:var(--ink)}
+#langrow{display:flex;align-items:center;gap:10px;color:var(--ink)}
+#langsel{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1.5px solid var(--track);border-radius:10px;padding:6px 8px;max-width:70%}
 .quiet #credits{display:none}
 
 /* Full screen and Add to Home Screen */
@@ -171,66 +175,67 @@ main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:col
 <canvas id="home" aria-hidden="true"></canvas>
 <div id="howto" role="dialog" aria-modal="true" aria-labelledby="howtoT" hidden>
   <div class="sheet">
-    <h2 id="howtoT">Add Share Timer to your Home Screen</h2>
-    <ol>
+    <h2 id="howtoT" data-t="howTitle">Add Share Timer to your Home Screen</h2>
+    <ol id="howsteps">
       <li>At the bottom of Safari, tap <b>•••</b> (More). If you see the Share button <svg viewBox="0 0 24 24" width="18" height="18" aria-label="Share icon" style="vertical-align:-3px"><path d="M12 15V3M8 7l4-4 4 4M6 11v9h12v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> instead, tap that.</li>
       <li>Tap <b>Share</b>.</li>
       <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
       <li>Leave <b>Open as Web App</b> on, then tap <b>Add</b>.</li>
     </ol>
-    <p class="note">Don't see Add to Home Screen? Scroll to the bottom of that list, tap <b>Edit Actions</b>, and add it. Using Chrome or another app? Open this page in Safari first.</p>
-    <button class="pill" id="howtoclose">Got it</button>
+    <p class="note" id="hownote">Don't see Add to Home Screen? Scroll to the bottom of that list, tap <b>Edit Actions</b>, and add it. Using Chrome or another app? Open this page in Safari first.</p>
+    <button class="pill" id="howtoclose" data-t="gotIt">Got it</button>
   </div>
 </div>
 <button class="sr" id="srctl" hidden>Show share controls</button>
-<div id="bar" role="toolbar" aria-label="Share controls"><button class="pill" id="bpause">Pause</button><button class="pill" id="bend">End</button><button class="pill" id="bplus">+1 min</button></div>
+<div id="bar" role="toolbar" aria-label="Share controls" data-ta="controls"><button class="pill" id="bpause" data-t="pause">Pause</button><button class="pill" id="bend" data-t="end">End</button><button class="pill" id="bplus" data-t="plus">+1 min</button></div>
 <main id="app">
   <button class="fsbtn" id="fsb" hidden aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path id="fsi" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div id="msg" aria-live="polite"></div>
   <div class="colA">
   <div class="ctl ruler">
-    <div class="unit" aria-hidden="true">Share</div>
+    <div class="unit" aria-hidden="true" data-t="share">Share</div>
     <div id="strip" aria-hidden="true"><div class="wsize">4½</div><div id="rrow"></div></div>
     <div class="time" aria-hidden="true"><span id="mins" class="sr">3</span><span class="unit" id="minsu">minutes</span></div>
-    <input type="range" class="sr" id="sharein" min="0" max="64" step="1" aria-label="Share length">
+    <input type="range" class="sr" id="sharein" min="0" max="64" step="1" aria-label="Share length" data-ta="shareLen">
   </div>
   <div class="ctl ruler" id="refl">
-    <div class="rhead"><span class="unit" id="rlabel">Reflection</span>
-      <div class="seg" id="rmode" role="group" aria-labelledby="rlabel"><button data-r="off">Off</button><button data-r="flow">Flow in</button><button data-r="tap">Tap in</button></div></div>
+    <div class="rhead"><span class="unit" id="rlabel" data-t="reflection">Reflection</span>
+      <div class="seg" id="rmode" role="group" aria-labelledby="rlabel"><button data-r="off" data-t="off">Off</button><button data-r="flow" data-t="flow">Flow in</button><button data-r="tap" data-t="tap">Tap in</button></div></div>
     <div class="reveal hide" id="rreveal"><div class="rin">
       <p class="rline" id="rline"></p>
       <div id="rstrip" aria-hidden="true"><div class="wsize">4½</div><div id="rrow2"></div></div>
       <div class="time" aria-hidden="true"><span id="rmins" class="sr">1</span><span class="unit" id="rminsu">minute</span></div>
-      <input type="range" class="sr" id="reflin" min="0" max="64" step="1" aria-label="Reflection length">
+      <input type="range" class="sr" id="reflin" min="0" max="64" step="1" aria-label="Reflection length" data-ta="reflLen">
     </div></div>
   </div>
   </div>
   <div class="colB">
   <div class="ctl picks">
-  <div id="chimes" role="group" aria-label="Sound at the end">
-    <button class="snd" data-c="bird" aria-label="Bird"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c3 0 5-1 7-4 1.5-2.4 3.5-4 6-4 1.8 0 3 1 3.6 2.2L22 9l-2.3.9c0 5-3.7 8.6-9 8.6-3 0-5.4-1.6-7.7-4.5z"/><circle cx="16.3" cy="8.3" r=".6" fill="currentColor"/><path d="M9 18.3 7.5 21M12.5 18.4 12 21"/></svg></button>
-    <button class="snd" data-c="short" aria-label="Short bell"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 11h17c0 4.4-3.8 8-8.5 8s-8.5-3.6-8.5-8z"/><path d="M9 19.5h6"/></svg></button>
-    <button class="snd" data-c="long" aria-label="Long bell"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 13h17c0 3.9-3.8 7-8.5 7s-8.5-3.1-8.5-7z"/><path d="M8 9.5c1-1 2-1 3 0s2 1 3 0 2-1 3 0M9 6c.8-.8 1.7-.8 2.5 0s1.7.8 2.5 0"/></svg></button>
-    <button class="snd" data-c="none" aria-label="Silent"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 10l4 4M20 10l-4 4"/></svg></button>
+  <div id="chimes" role="group" aria-label="Sound at the end" data-ta="soundGroup">
+    <button class="snd" data-c="bird" aria-label="Bird" data-ta="bird"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c3 0 5-1 7-4 1.5-2.4 3.5-4 6-4 1.8 0 3 1 3.6 2.2L22 9l-2.3.9c0 5-3.7 8.6-9 8.6-3 0-5.4-1.6-7.7-4.5z"/><circle cx="16.3" cy="8.3" r=".6" fill="currentColor"/><path d="M9 18.3 7.5 21M12.5 18.4 12 21"/></svg></button>
+    <button class="snd" data-c="short" aria-label="Short bell" data-ta="short"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 11h17c0 4.4-3.8 8-8.5 8s-8.5-3.6-8.5-8z"/><path d="M9 19.5h6"/></svg></button>
+    <button class="snd" data-c="long" aria-label="Long bell" data-ta="long"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 13h17c0 3.9-3.8 7-8.5 7s-8.5-3.1-8.5-7z"/><path d="M8 9.5c1-1 2-1 3 0s2 1 3 0 2-1 3 0M9 6c.8-.8 1.7-.8 2.5 0s1.7.8 2.5 0"/></svg></button>
+    <button class="snd" data-c="none" aria-label="Silent" data-ta="none"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 10l4 4M20 10l-4 4"/></svg></button>
   </div>
-  <div id="looks" role="group" aria-label="Colors"></div>
+  <div id="looks" role="group" aria-label="Colors" data-ta="colorsGroup"></div>
   <div class="lbl" id="sndname" aria-hidden="true"></div><div class="lbl" id="lookname" aria-hidden="true"></div>
   </div>
   <div class="ctl startrow" id="startrow">
     <button class="pill" id="go">Start share</button>
-    <button class="pill" id="reset">Reset</button>
+    <button class="pill" id="reset" data-t="reset">Reset</button>
   </div>
   <div class="ctl">
-    <button class="link" id="credbtn" aria-expanded="false" aria-controls="credits">More info</button>
+    <button class="link" id="credbtn" aria-expanded="false" aria-controls="credits" data-t="more">More info / Languages</button>
   </div>
   <div class="ctl" id="installrow" hidden>
-    <button class="pill" id="installbtn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Add to Home Screen</button>
+    <button class="pill" id="installbtn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="install">Add to Home Screen</span></button>
   </div>
   <div id="credits" hidden>
-    <p id="help" class="howto">During a share, tap anywhere to pause, end, or add a minute.</p>
+    <p id="langrow"><label for="langsel" data-t="language">Language</label> <select id="langsel"></select></p>
+    <p id="help" class="howto" data-t="help">During a share, tap anywhere to pause, end, or add a minute.</p>
     <p>Singing bowl, common blackbird and robin: BigSoundBank, CC0. Swainson’s thrush: B Whyte, XC893656. Hermit thrush: Aurélien Audevard, XC750449. Both from xeno-canto.org, CC BY-NC-SA 4.0, trimmed, faded and leveled.</p>
-    <p>Made for empathy practice. <a href="https://forms.gle/kM9CGDQbbX7BMYmg8" target="_blank" rel="noopener noreferrer">Send feedback</a> (a short form; no account needed).</p>
-    <button class="link" id="credclose">Close</button>
+    <p><span data-t="made">Made for empathy practice.</span> <a href="https://forms.gle/kM9CGDQbbX7BMYmg8" target="_blank" rel="noopener noreferrer" data-t="feedback">Send feedback</a> <span data-t="feedbackNote">(a short form; no account needed).</span></p>
+    <button class="link" id="credclose" data-t="close">Close</button>
   </div>
   </div>
 </main>
@@ -251,6 +256,294 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+/* ---------- Languages ----------
+   Every word the timer shows or speaks, in each language. The timer starts in the phone's own language when
+   it is one of these (else English); a menu under More info changes it. Words were chosen for their meaning in
+   empathy practice: "Share" is a heartfelt sharing, "Reflection" time for discussion and contemplation, "Flow in"
+   a smooth transition, "Tap in" choosing when the reflection starts, "Warm"/"Cool" color-theme names.
+   Drafts: each language should be read by a native speaker before it is relied on. */
+const LANG_NAMES = { en: 'English', es: 'Español', pt: 'Português (Brasil)', fr: 'Français', de: 'Deutsch', ru: 'Русский', uk: 'Українська',
+  zh: '中文 (简体)', ja: '日本語', ko: '한국어', vi: 'Tiếng Việt', tl: 'Tagalog' };
+// Time left as "2 min 30 sec": minutes (mu) and seconds (su) units; seconds show when under a minute or asked for.
+const parts = (m, s, mu, su, sep = ' ') => [m ? m + mu : '', (s || !m) ? s + su : ''].filter(Boolean).join(sep);
+// Russian and Ukrainian change the word with the number: 1 минута, 3 минуты, 5 минут.
+const slav = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+const I18N = {
+ en: {
+  share: 'Share', reflection: 'Reflection', off: 'Off', flow: 'Flow in', tap: 'Tap in',
+  rlineFlow: 'Reflection starts right after the share', rlineTap: 'Reflection starts when you tap',
+  unit: m => m < 1 ? 'seconds' : m === 1 ? 'minute' : 'minutes',
+  start: 'Start share', next: 'Next share', resume: 'Resume', reset: 'Reset', pause: 'Pause', end: 'End', plus: '+1 min',
+  paused: 'Paused', pausedDrag: 'Paused. Drag again to start over with a new time.', pausedPress: 'Paused. Keep pressing to start over with a new time.',
+  more: 'More info / Languages', language: 'Language', close: 'Close',
+  help: 'During a share, tap anywhere to pause, end, or add a minute.',
+  made: 'Made for empathy practice.', feedback: 'Send feedback', feedbackNote: '(a short form; no account needed).',
+  bird: 'Bird', short: 'Short bell', long: 'Long bell', none: 'Silent', warm: 'Warm', cool: 'Cool', colorsOf: x => `${x} colors`,
+  soundGroup: 'Sound at the end', colorsGroup: 'Colors', shareLen: 'Share length', reflLen: 'Reflection length', controls: 'Share controls',
+  fs: 'Full screen', fsExit: 'Exit full screen', srShow: 'Show share controls', srBack: 'Back to the menu', srRefl: 'Start the reflection',
+  shareUpTap: 'Share time is up. Tap anywhere to start the reflection.', shareUpRefl: x => `Share time is up. Reflection started, ${x}.`,
+  timeUp: 'Time is up. Tap anywhere to return.', shareStarted: x => `Share started, ${x}.`,
+  thenReflect: (x, tap) => ` Then ${x} to reflect${tap ? ', starting when you tap' : ''}.`, resumed: 'Resumed.', reflStarted: x => `Reflection started, ${x}.`,
+  spoken: m => m < 1 ? '30 seconds' : m % 1 ? `${Math.floor(m)} and a half minutes` : `${m} minute${m === 1 ? '' : 's'}`,
+  left: (m, s) => parts(m, s, ' min', ' sec') + ' left', stop: '.',
+  install: 'Add to Home Screen', howTitle: 'Add Share Timer to your Home Screen', gotIt: 'Got it',
+  how: ['At the bottom of Safari, tap <b>•••</b> (More). If you see the Share button {icon} instead, tap that.', 'Tap <b>Share</b>.',
+        'Scroll down and tap <b>Add to Home Screen</b>.', 'Leave <b>Open as Web App</b> on, then tap <b>Add</b>.'],
+  howNote: 'Don\'t see Add to Home Screen? Scroll to the bottom of that list, tap <b>Edit Actions</b>, and add it. Using Chrome or another app? Open this page in Safari first.'
+ },
+ es: {
+  share: 'Compartir', reflection: 'Reflexión', off: 'No', flow: 'Fluido', tap: 'Al tocar',
+  rlineFlow: 'La reflexión empieza justo después', rlineTap: 'La reflexión empieza cuando toques',
+  unit: m => m < 1 ? 'segundos' : m === 1 ? 'minuto' : 'minutos',
+  start: 'Empezar', next: 'Siguiente', resume: 'Reanudar', reset: 'Reiniciar', pause: 'Pausa', end: 'Terminar', plus: '+1 min',
+  paused: 'En pausa', pausedDrag: 'En pausa. Desliza otra vez para empezar de nuevo con otro tiempo.', pausedPress: 'En pausa. Sigue pulsando para empezar de nuevo con otro tiempo.',
+  more: 'Más información / Idiomas', language: 'Idioma', close: 'Cerrar',
+  help: 'Mientras alguien comparte, toca la pantalla para pausar, terminar o añadir un minuto.',
+  made: 'Hecho para la práctica de la empatía.', feedback: 'Enviar comentarios', feedbackNote: '(un formulario breve; no necesitas cuenta).',
+  bird: 'Pájaro', short: 'Campana corta', long: 'Campana larga', none: 'Silencio', warm: 'Cálido', cool: 'Frío', colorsOf: x => `Colores: ${x}`,
+  soundGroup: 'Sonido al final', colorsGroup: 'Colores', shareLen: 'Duración del compartir', reflLen: 'Duración de la reflexión', controls: 'Controles',
+  fs: 'Pantalla completa', fsExit: 'Salir de pantalla completa', srShow: 'Mostrar los controles', srBack: 'Volver al menú', srRefl: 'Empezar la reflexión',
+  shareUpTap: 'Terminó el tiempo de compartir. Toca la pantalla para empezar la reflexión.', shareUpRefl: x => `Terminó el tiempo de compartir. Empezó la reflexión, ${x}.`,
+  timeUp: 'Se acabó el tiempo. Toca la pantalla para volver.', shareStarted: x => `Empezó el compartir, ${x}.`,
+  thenReflect: (x, tap) => ` Después, ${x} de reflexión${tap ? ', al tocar' : ''}.`, resumed: 'Reanudado.', reflStarted: x => `Empezó la reflexión, ${x}.`,
+  spoken: m => m < 1 ? '30 segundos' : m % 1 ? `${Math.floor(m)} ${Math.floor(m) === 1 ? 'minuto' : 'minutos'} y medio` : `${m} ${m === 1 ? 'minuto' : 'minutos'}`,
+  left: (m, s) => 'quedan ' + parts(m, s, ' min', ' s'), stop: '.',
+  install: 'Añadir a la pantalla de inicio', howTitle: 'Añade Share Timer a tu pantalla de inicio', gotIt: 'Entendido',
+  how: ['Abajo en Safari, toca <b>•••</b> (Más). Si ves el botón Compartir {icon}, toca ese.', 'Toca <b>Compartir</b>.',
+        'Desplázate y toca <b>Agregar a inicio</b>.', 'Deja activado <b>Abrir como app web</b> y toca <b>Agregar</b>.'],
+  howNote: '¿No ves Agregar a inicio? Ve al final de esa lista, toca <b>Editar acciones</b> y agrégalo. ¿Usas Chrome u otra app? Abre primero esta página en Safari.'
+ },
+ pt: {
+  share: 'Partilha', reflection: 'Reflexão', off: 'Não', flow: 'Fluir', tap: 'Ao tocar',
+  rlineFlow: 'A reflexão começa logo depois', rlineTap: 'A reflexão começa quando você tocar',
+  unit: m => m < 1 ? 'segundos' : m === 1 ? 'minuto' : 'minutos',
+  start: 'Começar', next: 'Próxima', resume: 'Retomar', reset: 'Reiniciar', pause: 'Pausar', end: 'Encerrar', plus: '+1 min',
+  paused: 'Pausado', pausedDrag: 'Pausado. Arraste de novo para recomeçar com outro tempo.', pausedPress: 'Pausado. Continue pressionando para recomeçar com outro tempo.',
+  more: 'Mais informações / Idiomas', language: 'Idioma', close: 'Fechar',
+  help: 'Durante uma partilha, toque na tela para pausar, encerrar ou adicionar um minuto.',
+  made: 'Feito para a prática da empatia.', feedback: 'Enviar comentários', feedbackNote: '(um formulário curto; não precisa de conta).',
+  bird: 'Pássaro', short: 'Sino curto', long: 'Sino longo', none: 'Silêncio', warm: 'Quente', cool: 'Frio', colorsOf: x => `Cores: ${x}`,
+  soundGroup: 'Som no final', colorsGroup: 'Cores', shareLen: 'Duração da partilha', reflLen: 'Duração da reflexão', controls: 'Controles',
+  fs: 'Tela cheia', fsExit: 'Sair da tela cheia', srShow: 'Mostrar os controles', srBack: 'Voltar ao menu', srRefl: 'Começar a reflexão',
+  shareUpTap: 'Acabou o tempo da partilha. Toque na tela para começar a reflexão.', shareUpRefl: x => `Acabou o tempo da partilha. A reflexão começou, ${x}.`,
+  timeUp: 'O tempo acabou. Toque na tela para voltar.', shareStarted: x => `A partilha começou, ${x}.`,
+  thenReflect: (x, tap) => ` Depois, ${x} de reflexão${tap ? ', começando quando você tocar' : ''}.`, resumed: 'Retomado.', reflStarted: x => `A reflexão começou, ${x}.`,
+  spoken: m => m < 1 ? '30 segundos' : m % 1 ? `${Math.floor(m)} ${Math.floor(m) === 1 ? 'minuto' : 'minutos'} e meio` : `${m} ${m === 1 ? 'minuto' : 'minutos'}`,
+  left: (m, s) => 'faltam ' + parts(m, s, ' min', ' s'), stop: '.',
+  install: 'Adicionar à Tela de Início', howTitle: 'Adicione o Share Timer à Tela de Início', gotIt: 'Entendi',
+  how: ['Na parte de baixo do Safari, toque em <b>•••</b> (Mais). Se aparecer o botão Compartilhar {icon}, toque nele.', 'Toque em <b>Compartilhar</b>.',
+        'Role para baixo e toque em <b>Adicionar à Tela de Início</b>.', 'Deixe <b>Abrir como App Web</b> ativado e toque em <b>Adicionar</b>.'],
+  howNote: 'Não aparece Adicionar à Tela de Início? Vá ao fim da lista, toque em <b>Editar Ações</b> e adicione. Usando o Chrome ou outro app? Abra esta página no Safari primeiro.'
+ },
+ fr: {
+  share: 'Partage', reflection: 'Réflexion', off: 'Non', flow: 'Enchaîné', tap: 'Au clic',
+  rlineFlow: 'La réflexion commence juste après', rlineTap: 'La réflexion commence quand vous touchez',
+  unit: m => m < 1 ? 'secondes' : m === 1 ? 'minute' : 'minutes',
+  start: 'Commencer', next: 'Suivant', resume: 'Reprendre', reset: 'Réinitialiser', pause: 'Pause', end: 'Fin', plus: '+1 min',
+  paused: 'En pause', pausedDrag: 'En pause. Faites glisser à nouveau pour recommencer avec une autre durée.', pausedPress: 'En pause. Continuez d’appuyer pour recommencer avec une autre durée.',
+  more: 'Plus d’infos / Langues', language: 'Langue', close: 'Fermer',
+  help: 'Pendant un partage, touchez l’écran pour mettre en pause, terminer ou ajouter une minute.',
+  made: 'Conçu pour la pratique de l’empathie.', feedback: 'Donner votre avis', feedbackNote: '(un court formulaire, sans compte).',
+  bird: 'Oiseau', short: 'Cloche courte', long: 'Cloche longue', none: 'Silence', warm: 'Chaud', cool: 'Froid', colorsOf: x => `Couleurs : ${x}`,
+  soundGroup: 'Son de fin', colorsGroup: 'Couleurs', shareLen: 'Durée du partage', reflLen: 'Durée de la réflexion', controls: 'Commandes',
+  fs: 'Plein écran', fsExit: 'Quitter le plein écran', srShow: 'Afficher les commandes', srBack: 'Retour au menu', srRefl: 'Commencer la réflexion',
+  shareUpTap: 'Le temps de partage est écoulé. Touchez l’écran pour commencer la réflexion.', shareUpRefl: x => `Le temps de partage est écoulé. La réflexion commence, ${x}.`,
+  timeUp: 'Le temps est écoulé. Touchez l’écran pour revenir.', shareStarted: x => `Le partage commence, ${x}.`,
+  thenReflect: (x, tap) => ` Ensuite, ${x} de réflexion${tap ? ', quand vous toucherez l’écran' : ''}.`, resumed: 'Reprise.', reflStarted: x => `La réflexion commence, ${x}.`,
+  spoken: m => m < 1 ? '30 secondes' : m === 1.5 ? 'une minute et demie' : m % 1 ? `${Math.floor(m)} minutes et demie` : `${m} minute${m === 1 ? '' : 's'}`,
+  left: (m, s) => 'encore ' + parts(m, s, ' min', ' s'), stop: '.',
+  install: 'Sur l’écran d’accueil', howTitle: 'Ajoutez Share Timer à l’écran d’accueil', gotIt: 'Compris',
+  how: ['En bas de Safari, touchez <b>•••</b> (Plus). Si vous voyez plutôt le bouton Partager {icon}, touchez-le.', 'Touchez <b>Partager</b>.',
+        'Faites défiler et touchez <b>Sur l’écran d’accueil</b>.', 'Laissez <b>Ouvrir comme app web</b> activé, puis touchez <b>Ajouter</b>.'],
+  howNote: 'Vous ne voyez pas Sur l’écran d’accueil ? Allez en bas de la liste, touchez <b>Modifier les actions</b> et ajoutez-le. Vous utilisez Chrome ou une autre app ? Ouvrez d’abord cette page dans Safari.'
+ },
+ de: {
+  share: 'Teilen', reflection: 'Reflexion', off: 'Aus', flow: 'Fließend', tap: 'Tippen',
+  rlineFlow: 'Die Reflexion beginnt direkt danach', rlineTap: 'Die Reflexion beginnt, wenn du tippst',
+  unit: m => m < 1 ? 'Sekunden' : m === 1 ? 'Minute' : 'Minuten',
+  start: 'Starten', next: 'Nächste Runde', resume: 'Weiter', reset: 'Zurücksetzen', pause: 'Pause', end: 'Ende', plus: '+1 Min.',
+  paused: 'Pausiert', pausedDrag: 'Pausiert. Zieh noch einmal, um mit einer neuen Zeit neu zu beginnen.', pausedPress: 'Pausiert. Halte weiter gedrückt, um mit einer neuen Zeit neu zu beginnen.',
+  more: 'Mehr Infos / Sprachen', language: 'Sprache', close: 'Schließen',
+  help: 'Tippe während des Teilens irgendwo, um zu pausieren, zu beenden oder eine Minute hinzuzufügen.',
+  made: 'Gemacht für die Empathie-Praxis.', feedback: 'Feedback geben', feedbackNote: '(ein kurzes Formular, kein Konto nötig).',
+  bird: 'Vogel', short: 'Kurze Glocke', long: 'Lange Glocke', none: 'Stumm', warm: 'Warm', cool: 'Kühl', colorsOf: x => `Farben: ${x}`,
+  soundGroup: 'Klang am Ende', colorsGroup: 'Farben', shareLen: 'Dauer des Teilens', reflLen: 'Dauer der Reflexion', controls: 'Steuerung',
+  fs: 'Vollbild', fsExit: 'Vollbild beenden', srShow: 'Steuerung anzeigen', srBack: 'Zurück zum Menü', srRefl: 'Reflexion starten',
+  shareUpTap: 'Die Zeit zum Teilen ist um. Tippe irgendwo, um die Reflexion zu starten.', shareUpRefl: x => `Die Zeit zum Teilen ist um. Die Reflexion beginnt, ${x}.`,
+  timeUp: 'Die Zeit ist um. Tippe irgendwo, um zurückzukehren.', shareStarted: x => `Teilen gestartet, ${x}.`,
+  thenReflect: (x, tap) => ` Danach ${x} Reflexion${tap ? ', sobald du tippst' : ''}.`, resumed: 'Fortgesetzt.', reflStarted: x => `Reflexion gestartet, ${x}.`,
+  spoken: m => m < 1 ? '30 Sekunden' : m === 1.5 ? 'anderthalb Minuten' : m % 1 ? `${Math.floor(m)},5 Minuten` : `${m} Minute${m === 1 ? '' : 'n'}`,
+  left: (m, s) => 'noch ' + parts(m, s, ' Min.', ' Sek.'), stop: '.',
+  install: 'Zum Home-Bildschirm', howTitle: 'Share Timer zum Home-Bildschirm hinzufügen', gotIt: 'Verstanden',
+  how: ['Tippe unten in Safari auf <b>•••</b> (Mehr). Siehst du stattdessen die Teilen-Taste {icon}, tippe darauf.', 'Tippe auf <b>Teilen</b>.',
+        'Scrolle nach unten und tippe auf <b>Zum Home-Bildschirm</b>.', 'Lass <b>Als Web-App öffnen</b> an und tippe auf <b>Hinzufügen</b>.'],
+  howNote: 'Kein „Zum Home-Bildschirm“? Scrolle ans Ende der Liste, tippe auf <b>Aktionen bearbeiten</b> und füge es hinzu. Chrome oder eine andere App? Öffne diese Seite zuerst in Safari.'
+ },
+ ru: {
+  share: 'Делиться', reflection: 'Рефлексия', off: 'Нет', flow: 'Плавно', tap: 'Касанием',
+  rlineFlow: 'Рефлексия начнётся сразу после', rlineTap: 'Рефлексия начнётся по касанию',
+  unit: m => m < 1 ? 'секунд' : m % 1 ? 'минуты' : slav(m, 'минута', 'минуты', 'минут'),
+  start: 'Начать', next: 'Следующий', resume: 'Продолжить', reset: 'Сбросить', pause: 'Пауза', end: 'Завершить', plus: '+1 мин',
+  paused: 'Пауза', pausedDrag: 'Пауза. Потяните ещё раз, чтобы начать заново с другим временем.', pausedPress: 'Пауза. Продолжайте нажимать, чтобы начать заново с другим временем.',
+  more: 'Подробнее / Языки', language: 'Язык', close: 'Закрыть',
+  help: 'Пока человек делится, коснитесь экрана, чтобы поставить паузу, завершить или добавить минуту.',
+  made: 'Создано для практики эмпатии.', feedback: 'Оставить отзыв', feedbackNote: '(короткая форма, без регистрации).',
+  bird: 'Птица', short: 'Короткий звон', long: 'Долгий звон', none: 'Тишина', warm: 'Тёплая', cool: 'Холодная', colorsOf: x => `Тема: ${x}`,
+  soundGroup: 'Звук в конце', colorsGroup: 'Тема', shareLen: 'Время, чтобы поделиться', reflLen: 'Длительность рефлексии', controls: 'Управление',
+  fs: 'Во весь экран', fsExit: 'Выйти из полноэкранного режима', srShow: 'Показать управление', srBack: 'Вернуться в меню', srRefl: 'Начать рефлексию',
+  shareUpTap: 'Время вышло. Коснитесь экрана, чтобы начать рефлексию.', shareUpRefl: x => `Время вышло. Началась рефлексия, ${x}.`,
+  timeUp: 'Время вышло. Коснитесь экрана, чтобы вернуться.', shareStarted: x => `Начали: ${x}.`,
+  thenReflect: (x, tap) => ` Затем рефлексия, ${x}${tap ? ', по касанию' : ''}.`, resumed: 'Продолжаем.', reflStarted: x => `Рефлексия началась, ${x}.`,
+  spoken: m => m < 1 ? '30 секунд' : m === 1.5 ? 'полторы минуты' : m % 1 ? `${Math.floor(m)} с половиной минуты` : `${m} ${slav(m, 'минута', 'минуты', 'минут')}`,
+  left: (m, s) => 'осталось ' + parts(m, s, ' мин', ' сек'), stop: '.',
+  install: 'На экран «Домой»', howTitle: 'Добавьте Share Timer на экран «Домой»', gotIt: 'Понятно',
+  how: ['Внизу Safari нажмите <b>•••</b> (Ещё). Если вместо этого видна кнопка «Поделиться» {icon}, нажмите её.', 'Нажмите <b>Поделиться</b>.',
+        'Прокрутите вниз и нажмите <b>На экран «Домой»</b>.', 'Оставьте включённым <b>Открыть как веб-приложение</b> и нажмите <b>Добавить</b>.'],
+  howNote: 'Нет пункта «На экран „Домой“»? Прокрутите список до конца, нажмите <b>Редактировать действия</b> и добавьте его. Используете Chrome или другое приложение? Сначала откройте эту страницу в Safari.'
+ },
+ uk: {
+  share: 'Ділитися', reflection: 'Рефлексія', off: 'Ні', flow: 'Плавно', tap: 'Дотиком',
+  rlineFlow: 'Рефлексія почнеться одразу після', rlineTap: 'Рефлексія почнеться після дотику',
+  unit: m => m < 1 ? 'секунд' : m % 1 ? 'хвилини' : slav(m, 'хвилина', 'хвилини', 'хвилин'),
+  start: 'Почати', next: 'Далі', resume: 'Продовжити', reset: 'Скинути', pause: 'Пауза', end: 'Завершити', plus: '+1 хв',
+  paused: 'Пауза', pausedDrag: 'Пауза. Потягніть ще раз, щоб почати знову з іншим часом.', pausedPress: 'Пауза. Утримуйте далі, щоб почати знову з іншим часом.',
+  more: 'Докладніше / Мови', language: 'Мова', close: 'Закрити',
+  help: 'Поки людина ділиться, торкніться екрана, щоб поставити паузу, завершити або додати хвилину.',
+  made: 'Створено для практики емпатії.', feedback: 'Надіслати відгук', feedbackNote: '(коротка форма, без реєстрації).',
+  bird: 'Птах', short: 'Короткий дзвін', long: 'Довгий дзвін', none: 'Тиша', warm: 'Тепла', cool: 'Холодна', colorsOf: x => `Тема: ${x}`,
+  soundGroup: 'Звук наприкінці', colorsGroup: 'Тема', shareLen: 'Час, щоб поділитися', reflLen: 'Тривалість рефлексії', controls: 'Керування',
+  fs: 'На весь екран', fsExit: 'Вийти з повноекранного режиму', srShow: 'Показати керування', srBack: 'Повернутися до меню', srRefl: 'Почати рефлексію',
+  shareUpTap: 'Час вийшов. Торкніться екрана, щоб почати рефлексію.', shareUpRefl: x => `Час вийшов. Почалася рефлексія, ${x}.`,
+  timeUp: 'Час вийшов. Торкніться екрана, щоб повернутися.', shareStarted: x => `Почали: ${x}.`,
+  thenReflect: (x, tap) => ` Потім рефлексія, ${x}${tap ? ', після дотику' : ''}.`, resumed: 'Продовжуємо.', reflStarted: x => `Рефлексія почалася, ${x}.`,
+  spoken: m => m < 1 ? '30 секунд' : m === 1.5 ? 'півтори хвилини' : m % 1 ? `${Math.floor(m)} з половиною хвилини` : `${m} ${slav(m, 'хвилина', 'хвилини', 'хвилин')}`,
+  left: (m, s) => 'залишилось ' + parts(m, s, ' хв', ' с'), stop: '.',
+  install: 'На початковий екран', howTitle: 'Додайте Share Timer на початковий екран', gotIt: 'Зрозуміло',
+  how: ['Унизу Safari торкніться <b>•••</b> (Ще). Якщо натомість видно кнопку «Поширити» {icon}, торкніться її.', 'Торкніться <b>Поширити</b>.',
+        'Прокрутіть униз і торкніться <b>На початковий екран</b>.', 'Залиште ввімкненим <b>Відкрити як вебпрограму</b> і торкніться <b>Додати</b>.'],
+  howNote: 'Немає пункту «На початковий екран»? Прокрутіть список до кінця, торкніться <b>Редагувати дії</b> і додайте його. Користуєтеся Chrome чи іншою програмою? Спершу відкрийте цю сторінку в Safari.'
+ },
+ zh: {
+  share: '分享', reflection: '反思', off: '关', flow: '衔接', tap: '点按开始',
+  rlineFlow: '分享结束后直接开始反思', rlineTap: '点按屏幕后开始反思',
+  unit: m => m < 1 ? '秒' : '分钟',
+  start: '开始分享', next: '下一位', resume: '继续', reset: '重置', pause: '暂停', end: '结束', plus: '+1分钟',
+  paused: '已暂停', pausedDrag: '已暂停。再拖动一次，可用新的时长重新开始。', pausedPress: '已暂停。继续按住，可用新的时长重新开始。',
+  more: '更多信息 / 语言', language: '语言', close: '关闭',
+  help: '分享过程中，点按屏幕任意位置即可暂停、结束或增加一分钟。',
+  made: '为共情练习而做。', feedback: '发送反馈', feedbackNote: '（简短表单，无需账号）。',
+  bird: '鸟鸣', short: '短铃', long: '长铃', none: '静音', warm: '暖色', cool: '冷色', colorsOf: x => `配色：${x}`,
+  soundGroup: '结束提示音', colorsGroup: '配色', shareLen: '分享时长', reflLen: '反思时长', controls: '控制',
+  fs: '全屏', fsExit: '退出全屏', srShow: '显示控制按钮', srBack: '返回菜单', srRefl: '开始反思',
+  shareUpTap: '分享时间到。点按屏幕任意位置开始反思。', shareUpRefl: x => `分享时间到。反思开始，${x}。`,
+  timeUp: '时间到。点按屏幕任意位置返回。', shareStarted: x => `分享开始，${x}。`,
+  thenReflect: (x, tap) => `之后反思${x}${tap ? '，点按后开始' : ''}。`, resumed: '已继续。', reflStarted: x => `反思开始，${x}。`,
+  spoken: m => m < 1 ? '30秒' : m % 1 ? `${Math.floor(m)}分半钟` : `${m}分钟`,
+  left: (m, s) => '还剩' + parts(m, s, s ? '分' : '分钟', '秒', ''), stop: '。',
+  install: '添加到主屏幕', howTitle: '把 Share Timer 添加到主屏幕', gotIt: '知道了',
+  how: ['在 Safari 底部点按 <b>•••</b>（更多）。如果看到的是共享按钮 {icon}，就点按它。', '点按<b>共享</b>。',
+        '向下滚动，点按<b>添加到主屏幕</b>。', '保持<b>作为网页 App 打开</b>开启，然后点按<b>添加</b>。'],
+  howNote: '没有看到“添加到主屏幕”？滚动到列表底部，点按<b>编辑操作</b>并添加。用的是 Chrome 或其他 App？请先在 Safari 中打开此页面。'
+ },
+ ja: {
+  share: 'シェア', reflection: '振り返り', off: 'なし', flow: '続けて', tap: 'タップで',
+  rlineFlow: 'シェアの後すぐ振り返りへ', rlineTap: 'タップで振り返りが始まります',
+  unit: m => m < 1 ? '秒' : '分',
+  start: 'シェアを開始', next: '次のシェア', resume: '再開', reset: 'リセット', pause: '一時停止', end: '終了', plus: '+1分',
+  paused: '一時停止中', pausedDrag: '一時停止中。もう一度ドラッグすると、新しい時間でやり直せます。', pausedPress: '一時停止中。押し続けると、新しい時間でやり直せます。',
+  more: '詳細 / 言語', language: '言語', close: '閉じる',
+  help: 'シェア中は画面のどこかをタップすると、一時停止・終了・1分追加ができます。',
+  made: '共感の練習のために作りました。', feedback: 'フィードバックを送る', feedbackNote: '（短いフォーム、アカウント不要）',
+  bird: '鳥', short: '短いベル', long: '長いベル', none: '無音', warm: '暖色', cool: '寒色', colorsOf: x => `配色：${x}`,
+  soundGroup: '終了の音', colorsGroup: '配色', shareLen: 'シェアの長さ', reflLen: '振り返りの長さ', controls: '操作',
+  fs: '全画面', fsExit: '全画面を終了', srShow: '操作ボタンを表示', srBack: 'メニューに戻る', srRefl: '振り返りを始める',
+  shareUpTap: 'シェアの時間が終わりました。画面をタップすると振り返りが始まります。', shareUpRefl: x => `シェアの時間が終わりました。振り返りを始めます、${x}。`,
+  timeUp: '時間になりました。画面をタップするとメニューに戻ります。', shareStarted: x => `シェアを始めます、${x}。`,
+  thenReflect: (x, tap) => `その後、振り返り${x}${tap ? '（タップで開始）' : ''}。`, resumed: '再開しました。', reflStarted: x => `振り返りを始めます、${x}。`,
+  spoken: m => m < 1 ? '30秒' : m % 1 ? `${Math.floor(m)}分半` : `${m}分`,
+  left: (m, s) => '残り' + parts(m, s, '分', '秒', ''), stop: '。',
+  install: 'ホーム画面に追加', howTitle: 'Share Timer をホーム画面に追加', gotIt: 'OK',
+  how: ['Safari の下部で <b>•••</b>（その他）をタップします。共有ボタン {icon} が見える場合は、そちらをタップします。', '<b>共有</b>をタップします。',
+        '下にスクロールして<b>ホーム画面に追加</b>をタップします。', '<b>Webアプリとして開く</b>をオンのまま、<b>追加</b>をタップします。'],
+  howNote: '「ホーム画面に追加」が見つからない場合は、リストの一番下で<b>アクションを編集</b>をタップして追加してください。Chrome など別のアプリを使っている場合は、まず Safari でこのページを開いてください。'
+ },
+ ko: {
+  share: '나눔', reflection: '성찰', off: '없음', flow: '이어서', tap: '탭해서',
+  rlineFlow: '나눔 후 바로 성찰이 시작돼요', rlineTap: '탭하면 성찰이 시작돼요',
+  unit: m => m < 1 ? '초' : '분',
+  start: '나눔 시작', next: '다음 나눔', resume: '계속', reset: '초기화', pause: '일시정지', end: '종료', plus: '+1분',
+  paused: '일시정지됨', pausedDrag: '일시정지됨. 다시 끌면 새 시간으로 처음부터 시작해요.', pausedPress: '일시정지됨. 계속 누르면 새 시간으로 처음부터 시작해요.',
+  more: '더 보기 / 언어', language: '언어', close: '닫기',
+  help: '나눔 중에 화면 아무 곳이나 탭하면 일시정지, 종료, 1분 추가를 할 수 있어요.',
+  made: '공감 연습을 위해 만들었어요.', feedback: '의견 보내기', feedbackNote: '(짧은 양식, 계정 필요 없음).',
+  bird: '새소리', short: '짧은 종', long: '긴 종', none: '무음', warm: '따뜻한', cool: '차가운', colorsOf: x => `색상: ${x}`,
+  soundGroup: '끝날 때 소리', colorsGroup: '색상', shareLen: '나눔 시간', reflLen: '성찰 시간', controls: '조작',
+  fs: '전체 화면', fsExit: '전체 화면 종료', srShow: '조작 버튼 보기', srBack: '메뉴로 돌아가기', srRefl: '성찰 시작',
+  shareUpTap: '나눔 시간이 끝났어요. 화면 아무 곳이나 탭하면 성찰이 시작돼요.', shareUpRefl: x => `나눔 시간이 끝났어요. 성찰을 시작해요, ${x}.`,
+  timeUp: '시간이 다 됐어요. 화면 아무 곳이나 탭하면 돌아가요.', shareStarted: x => `나눔을 시작해요, ${x}.`,
+  thenReflect: (x, tap) => ` 이어서 성찰 ${x}${tap ? ', 탭하면 시작' : ''}.`, resumed: '다시 시작했어요.', reflStarted: x => `성찰을 시작해요, ${x}.`,
+  spoken: m => m < 1 ? '30초' : m % 1 ? `${Math.floor(m)}분 30초` : `${m}분`,
+  left: (m, s) => parts(m, s, '분', '초') + ' 남음', stop: '.',
+  install: '홈 화면에 추가', howTitle: 'Share Timer를 홈 화면에 추가하기', gotIt: '확인',
+  how: ['Safari 하단에서 <b>•••</b>(더 보기)를 탭하세요. 공유 버튼 {icon}이 보이면 그것을 탭하세요.', '<b>공유</b>를 탭하세요.',
+        '아래로 스크롤해 <b>홈 화면에 추가</b>를 탭하세요.', '<b>웹 앱으로 열기</b>를 켠 채로 <b>추가</b>를 탭하세요.'],
+  howNote: '‘홈 화면에 추가’가 없나요? 목록 맨 아래에서 <b>동작 편집</b>을 탭해 추가하세요. Chrome이나 다른 앱을 쓰고 있다면 먼저 Safari에서 이 페이지를 여세요.'
+ },
+ vi: {
+  share: 'Chia sẻ', reflection: 'Suy ngẫm', off: 'Tắt', flow: 'Liền mạch', tap: 'Khi chạm',
+  rlineFlow: 'Suy ngẫm bắt đầu ngay sau khi chia sẻ', rlineTap: 'Suy ngẫm bắt đầu khi bạn chạm',
+  unit: m => m < 1 ? 'giây' : 'phút',
+  start: 'Bắt đầu', next: 'Lượt tiếp', resume: 'Tiếp tục', reset: 'Đặt lại', pause: 'Tạm dừng', end: 'Kết thúc', plus: '+1 phút',
+  paused: 'Đã tạm dừng', pausedDrag: 'Đã tạm dừng. Kéo lần nữa để bắt đầu lại với thời gian mới.', pausedPress: 'Đã tạm dừng. Tiếp tục nhấn để bắt đầu lại với thời gian mới.',
+  more: 'Thêm thông tin / Ngôn ngữ', language: 'Ngôn ngữ', close: 'Đóng',
+  help: 'Trong lúc chia sẻ, chạm vào bất kỳ đâu để tạm dừng, kết thúc hoặc thêm một phút.',
+  made: 'Được làm cho việc thực hành thấu cảm.', feedback: 'Gửi góp ý', feedbackNote: '(một biểu mẫu ngắn; không cần tài khoản).',
+  bird: 'Chim', short: 'Chuông ngắn', long: 'Chuông dài', none: 'Im lặng', warm: 'Ấm', cool: 'Lạnh', colorsOf: x => `Màu: ${x}`,
+  soundGroup: 'Âm báo kết thúc', colorsGroup: 'Màu', shareLen: 'Thời lượng chia sẻ', reflLen: 'Thời lượng suy ngẫm', controls: 'Điều khiển',
+  fs: 'Toàn màn hình', fsExit: 'Thoát toàn màn hình', srShow: 'Hiện nút điều khiển', srBack: 'Về menu', srRefl: 'Bắt đầu suy ngẫm',
+  shareUpTap: 'Hết giờ chia sẻ. Chạm vào bất kỳ đâu để bắt đầu suy ngẫm.', shareUpRefl: x => `Hết giờ chia sẻ. Bắt đầu suy ngẫm, ${x}.`,
+  timeUp: 'Hết giờ. Chạm vào bất kỳ đâu để quay lại.', shareStarted: x => `Bắt đầu chia sẻ, ${x}.`,
+  thenReflect: (x, tap) => ` Sau đó suy ngẫm ${x}${tap ? ', bắt đầu khi bạn chạm' : ''}.`, resumed: 'Đã tiếp tục.', reflStarted: x => `Bắt đầu suy ngẫm, ${x}.`,
+  spoken: m => m < 1 ? '30 giây' : m % 1 ? `${Math.floor(m)} phút rưỡi` : `${m} phút`,
+  left: (m, s) => 'còn ' + parts(m, s, ' phút', ' giây'), stop: '.',
+  install: 'Thêm vào MH chính', howTitle: 'Thêm Share Timer vào Màn hình chính', gotIt: 'Đã hiểu',
+  how: ['Ở cuối Safari, chạm vào <b>•••</b> (Thêm). Nếu thấy nút Chia sẻ {icon}, hãy chạm vào nút đó.', 'Chạm vào <b>Chia sẻ</b>.',
+        'Cuộn xuống và chạm vào <b>Thêm vào MH chính</b>.', 'Để bật <b>Mở dưới dạng ứng dụng web</b>, rồi chạm vào <b>Thêm</b>.'],
+  howNote: 'Không thấy Thêm vào MH chính? Cuộn xuống cuối danh sách, chạm vào <b>Sửa tác vụ</b> và thêm vào. Đang dùng Chrome hoặc ứng dụng khác? Hãy mở trang này trong Safari trước.'
+ },
+ tl: {
+  share: 'Pagbabahagi', reflection: 'Pagninilay', off: 'Wala', flow: 'Tuloy', tap: 'I-tap',
+  rlineFlow: 'Magsisimula agad ang pagninilay', rlineTap: 'Magsisimula ang pagninilay kapag nag-tap ka',
+  unit: m => m < 1 ? 'segundo' : 'minuto',
+  start: 'Simulan', next: 'Susunod', resume: 'Ituloy', reset: 'I-reset', pause: 'I-pause', end: 'Tapusin', plus: '+1 min',
+  paused: 'Naka-pause', pausedDrag: 'Naka-pause. Mag-drag ulit para magsimula muli sa bagong oras.', pausedPress: 'Naka-pause. Ituloy ang pagpindot para magsimula muli sa bagong oras.',
+  more: 'Higit pa / Mga wika', language: 'Wika', close: 'Isara',
+  help: 'Habang nagbabahagi, mag-tap kahit saan para mag-pause, tapusin, o magdagdag ng isang minuto.',
+  made: 'Ginawa para sa pagsasanay ng empatiya.', feedback: 'Magpadala ng puna', feedbackNote: '(maikling form; hindi kailangan ng account).',
+  bird: 'Ibon', short: 'Maikling kampana', long: 'Mahabang kampana', none: 'Tahimik', warm: 'Mainit', cool: 'Malamig', colorsOf: x => `Mga kulay: ${x}`,
+  soundGroup: 'Tunog sa dulo', colorsGroup: 'Mga kulay', shareLen: 'Haba ng pagbabahagi', reflLen: 'Haba ng pagninilay', controls: 'Mga kontrol',
+  fs: 'Full screen', fsExit: 'Lumabas sa full screen', srShow: 'Ipakita ang mga kontrol', srBack: 'Bumalik sa menu', srRefl: 'Simulan ang pagninilay',
+  shareUpTap: 'Tapos na ang oras ng pagbabahagi. Mag-tap kahit saan para simulan ang pagninilay.', shareUpRefl: x => `Tapos na ang oras ng pagbabahagi. Nagsimula na ang pagninilay, ${x}.`,
+  timeUp: 'Tapos na ang oras. Mag-tap kahit saan para bumalik.', shareStarted: x => `Nagsimula ang pagbabahagi, ${x}.`,
+  thenReflect: (x, tap) => ` Pagkatapos, ${x} ng pagninilay${tap ? ', magsisimula kapag nag-tap ka' : ''}.`, resumed: 'Itinuloy.', reflStarted: x => `Nagsimula ang pagninilay, ${x}.`,
+  spoken: m => m < 1 ? '30 segundo' : m % 1 ? `${Math.floor(m)} at kalahating minuto` : `${m} minuto`,
+  left: (m, s) => parts(m, s, ' min', ' seg') + ' pa', stop: '.',
+  install: 'Idagdag sa Home Screen'   // iPhones have no Tagalog setting, so Safari's own menus are in English: the steps stay English
+ }
+};
+let lang = (() => {
+  const saved = load('shareLang'); if (I18N[saved]) return saved;
+  for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'])) {
+    const b = String(l).toLowerCase().split('-')[0];
+    if (I18N[b]) return b;
+    if (b === 'fil') return 'tl';
+  }
+  return 'en';
+})();
+// t('key', ...values): the word or phrase in the chosen language (English if a language lacks it).
+const t = (k, ...a) => { const v = I18N[lang][k] !== undefined ? I18N[lang][k] : I18N.en[k]; return typeof v === 'function' ? v(...a) : v; };
+
 
 /* ---------- Sounds ---------- */
 
@@ -321,7 +614,7 @@ function applyTheme() {
 
 $('looks').innerHTML = THEMES.map(t => {
   const w0 = rgb(t.share.start[0]), w1 = rgb(t.share.start[1]);
-  return `<button class="card" data-l="${t.id}" aria-label="${t.name} colors" style="background:${t.bg};color:${t.ui.ink}">
+  return `<button class="card" data-l="${t.id}" aria-label="${t.id}" style="background:${t.bg};color:${t.ui.ink}">
     <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 C20 4 40 6 60 13 S90 18 100 9 V40 H0Z" fill="${w1}"/><path d="M0 20 C25 13 45 16 65 21 S90 24 100 18 V40 H0Z" fill="${w0}"/></svg></button>`;
 }).join('');
 
@@ -338,7 +631,7 @@ const SHARE_STEPS = steps(60), REFLECT_STEPS = steps(60);
 const isStep = (v, max) => Number.isFinite(v) && v >= 0.5 && v <= max && Number.isInteger(v < 5 ? v * 2 : v);
 const nearest = (list, v) => list.reduce((best, x, i) => Math.abs(x - v) < Math.abs(list[best] - v) ? i : best, 0);
 const label = m => m < 1 ? '30 sec' : m % 1 ? `${Math.floor(m)}½ min` : `${m} min`;
-const spoken = m => m < 1 ? '30 seconds' : m % 1 ? `${Math.floor(m)} and a half minutes` : `${m} minute${m === 1 ? '' : 's'}`;
+const spoken = m => t('spoken', m);
 
 let mins = isStep(+load('shareMins'), 60) ? +load('shareMins') : 3;
 let rmins = isStep(+load('shareRMins'), 60) ? +load('shareRMins') : 1;
@@ -385,7 +678,7 @@ function setRMins(m) {
 let lockTouch = null, drags = [], keys = [], hintT = 0;
 function hint(text) {
   say(text); clearTimeout(hintT);
-  hintT = setTimeout(() => { if (state === 'paused') say('Paused'); }, 4500);
+  hintT = setTimeout(() => { if (state === 'paused') say(t('paused')); }, 4500);
 }
 function lockedDown(e, el) {
   lockTouch = { x: e.clientX, id: e.pointerId, done: false };
@@ -401,7 +694,7 @@ function lockedMove(e, beginDrag) {
   if (drags.length >= 2) {
     drags = []; lockTouch = null; clearTimeout(hintT);
     reset(); beginDrag(e);
-  } else hint('Paused. Drag again to start over with a new time.');
+  } else hint(t('pausedDrag'));
   return true;
 }
 function lockedKey(e, apply) {
@@ -410,7 +703,7 @@ function lockedKey(e, apply) {
   const n = now();
   keys = keys.filter(t => n - t < 3000); keys.push(n);
   if (keys.length >= 3) { keys = []; reset(); apply(d); }
-  else hint('Paused. Keep pressing to start over with a new time.');
+  else hint(t('pausedPress'));
 }
 
 /* ---------- Rulers (drag with a little weight) ---------- */
@@ -903,7 +1196,7 @@ function menuHidden(on) {
   document.querySelectorAll('.ctl, .fsbtn, #installrow, #credits').forEach(el => {
     el.inert = on; if (on) el.setAttribute('aria-hidden', 'true'); else el.removeAttribute('aria-hidden');
   });
-  b.textContent = state === 'done' ? 'Back to the menu' : state === 'waiting' ? 'Start the reflection' : 'Show share controls';
+  b.textContent = t(state === 'done' ? 'srBack' : state === 'waiting' ? 'srRefl' : 'srShow');
   b.hidden = !on;
   if (on && (!had || had === document.body || had.closest('.ctl'))) b.focus({ preventScroll: true });
   if (!on && had && (had === b || had.closest('#bar'))) $('go').focus({ preventScroll: true });
@@ -922,17 +1215,17 @@ function showAll() {
     el.setAttribute('aria-valuetext', spoken(m));
   }
   const num = m => m < 1 ? '30' : m % 1 ? `${Math.floor(m)}½` : String(m);
-  const unit = m => m < 1 ? 'seconds' : m === 1 ? 'minute' : 'minutes';
+  const unit = m => t('unit', m);
   $('mins').textContent = num(mins); $('minsu').textContent = unit(mins);
   $('rmins').textContent = num(rmins); $('rminsu').textContent = unit(rmins);
   document.querySelectorAll('[data-r]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.r === rmode); b.disabled = lock; });
   // The explaining line keeps its words while folding away, so it fades out rather than going blank.
-  if (reflectOn()) $('rline').textContent = rmode === 'tap' ? 'Reflection starts when you tap' : 'Reflection starts right after the share';
+  if (reflectOn()) $('rline').textContent = t(rmode === 'tap' ? 'rlineTap' : 'rlineFlow');
   $('rreveal').classList.toggle('hide', !reflectOn());
   document.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === look));
   document.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === chime));
   $('sndname').textContent = $(`chimes`).querySelector(`[data-c=${chime}]`).getAttribute('aria-label');
-  $('lookname').textContent = theme().name;
+  $('lookname').textContent = t(theme().id);
   $('startrow').classList.toggle('paused', state === 'paused');
   if (!shareRuler.dragging()) shareRuler.place(null);
   if (!reflectRuler.dragging()) reflectRuler.place(null);
@@ -954,14 +1247,14 @@ function phaseEnd() {
     // Tap in: the share ends as usual (sound, then the breath), and the breath holds, with no
     // words, until a tap begins the reflection. The screen stays on meanwhile.
     elapsed = total(); state = 'waiting'; persist();
-    announce('Share time is up. Tap anywhere to start the reflection.');
+    announce(t('shareUpTap'));
     controls(false); ring(); menuHidden(true);
     $('strokes').classList.remove('on');
     showRippleLater(); buildFlood();
     return;
   }
   if (phase === 'share' && reflectOn()) {
-    ring(); announce(`Share time is up. Reflection started, ${spoken(rmins)}.`);
+    ring(); announce(t('shareUpRefl', spoken(rmins)));
     // The share's tick marks fade out first; only then are the reflection's drawn and faded in.
     const st = $('strokes'); st.classList.remove('on'); fl.tickHold = performance.now() + 950;
     setTimeout(() => { fl.tickHold = 0; fl.tickFull = true; if (state === 'running') st.classList.add('on'); }, 950);
@@ -970,10 +1263,10 @@ function phaseEnd() {
     return;
   }
   elapsed = total(); state = 'done'; persist();
-  announce('Time is up. Tap anywhere to return.');
+  announce(t('timeUp'));
   controls(false); ring(); unwake(); clearTimeout(quietT); app.classList.add('quiet'); menuHidden(true);
   $('strokes').classList.remove('on');   // the tick marks fade out before the breath begins
-  showRippleLater(); say(''); $('go').textContent = 'Next share';
+  showRippleLater(); say(''); $('go').textContent = t('next');
   buildFlood(); showAll();
 }
 // Coming back to the page: catch up, in case timers were held while away.
@@ -991,10 +1284,10 @@ async function start() {
   if (state === 'done') reset();
   if (state === 'ready') {
     phase = 'share';
-    announce(`Share started, ${spoken(mins)}.` + (reflectOn() ? ` Then ${spoken(rmins)} to reflect${rmode === 'tap' ? ', starting when you tap' : ''}.` : ''));
-  } else announce('Resumed.');
+    announce(t('shareStarted', spoken(mins)) + (reflectOn() ? t('thenReflect', spoken(rmins), rmode === 'tap') : ''));
+  } else announce(t('resumed'));
   state = 'running'; t0 = now(); persist();
-  $('go').textContent = 'Pause'; say('');
+  $('go').textContent = t('pause'); say('');
   $('flood').classList.remove('hold');
   wake(); quiet(true); showAll(); buildFlood(); scheduleEnd();
 }
@@ -1004,7 +1297,7 @@ function beginReflection() {
   if (state !== 'waiting') return;
   clearTimeout(rippleT); breathStop();
   phase = 'reflect'; elapsed = 0; extra = 0; t0 = now(); state = 'running';
-  announce(`Reflection started, ${spoken(rmins)}.`);
+  announce(t('reflStarted', spoken(rmins)));
   persist(); fl.tickFull = true; buildFlood(); scheduleEnd(); wake();
   menuHidden(true);   // the screen-reader button goes back to "Show share controls"
   $('strokes').classList.add('on');   // the reflection's marks fade in
@@ -1014,7 +1307,7 @@ function pause() {
   if (state !== 'running') return;
   controls(false); clearTimeout(endT);
   elapsed += now() - t0; state = 'paused'; persist();
-  buildFlood(); showAll(); $('go').textContent = 'Resume'; say('Paused');
+  buildFlood(); showAll(); $('go').textContent = t('resume'); say(t('paused'));
   unwake(); quiet(false); $('flood').classList.add('hold');
 }
 
@@ -1022,7 +1315,7 @@ function reset() {
   phase = 'share'; state = 'ready'; elapsed = 0; extra = 0;
   clearTimeout(rippleT); breathStop();
   clearTimeout(endT); controls(false); persist();
-  say(''); $('go').textContent = 'Start share';
+  say(''); $('go').textContent = t('start');
   $('flood').classList.remove('hold');
   unwake(); quiet(false); buildFlood(); showAll();
 }
@@ -1041,8 +1334,8 @@ function restore() {
     if (r.phase === 'reflect' && isStep(r.rmins, 60)) { phase = 'reflect'; rmins = r.rmins; }
     // A share that was running keeps counting the time the page was away.
     elapsed = num(r.elapsed, 0, total()) + (r.state === 'running' ? num(now() - num(r.t0, 0, now()), 0, total()) : 0);
-    if (elapsed >= total()) { elapsed = total(); state = 'done'; $('go').textContent = 'Next share'; }
-    else { state = 'paused'; $('go').textContent = 'Resume'; say('Paused'); $('flood').classList.add('hold'); }
+    if (elapsed >= total()) { elapsed = total(); state = 'done'; $('go').textContent = t('next'); }
+    else { state = 'paused'; $('go').textContent = t('resume'); say(t('paused')); $('flood').classList.add('hold'); }
     persist();
   } catch (e) {}
 }
@@ -1054,7 +1347,7 @@ function restore() {
 const tt = { on: false };
 const timeLeft = () => {
   const s = Math.max(0, Math.round((total() - ran()) / 1000)), m = Math.floor(s / 60), r = s % 60;
-  return (s < 60 ? s + ' sec' : total() < 5 * 60000 ? m + ' min' + (r ? ' ' + r + ' sec' : '') : Math.round(s / 60) + ' min') + ' left';
+  return s < 60 ? t('left', 0, s) : total() < 5 * 60000 ? t('left', m, r) : t('left', Math.round(s / 60), 0);
 };
 function showTimes(on) {
   on = on && state === 'running';
@@ -1285,7 +1578,7 @@ onTap('bend', reset);
 onTap('srctl', () => {
   if (state === 'done') { reset(); return; }
   if (state === 'waiting') { beginReflection(); return; }
-  if (state === 'running') { controls(true); $('bpause').focus(); announce(timeLeft() + '.'); }
+  if (state === 'running') { controls(true); $('bpause').focus(); announce(timeLeft() + t('stop')); }
 });
 onTap('bplus', () => { if (state !== 'running') return; extra += 60000; persist(); buildFlood(); scheduleEnd(); controls(true); });
 const showCredits = open => { $('credits').hidden = !open; $('credbtn').setAttribute('aria-expanded', open); };
@@ -1316,7 +1609,7 @@ $('chimes').onclick = e => {
   const isFS = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
   const syncFS = () => {
     const on = isFS();
-    fsb.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+    fsb.setAttribute('aria-label', t(on ? 'fsExit' : 'fs'));
     $('fsi').setAttribute('d', on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
   };
   if (canFS && !inApp()) { fsb.hidden = false; syncFS(); }
@@ -1353,8 +1646,29 @@ $('chimes').onclick = e => {
 
 /* ---------- Start up ---------- */
 
+/* ---------- Putting the chosen language on screen ---------- */
+const HOWICON = (() => { const i = $('howsteps').querySelector('svg'); return i ? i.outerHTML : ''; })();
+function applyLang() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang === 'tl' ? 'fil' : lang;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', t(e.dataset.ta)));
+  document.querySelectorAll('[data-l]').forEach(c => c.setAttribute('aria-label', t('colorsOf', t(c.dataset.l))));
+  // The Add to Home Screen steps name Safari's own menus (an iPhone has no Tagalog setting, so those stay English).
+  const H = I18N[lang].how ? I18N[lang] : I18N.en;
+  $('howsteps').innerHTML = H.how.map(x => `<li>${x.replace('{icon}', HOWICON)}</li>`).join('');
+  $('hownote').innerHTML = H.howNote;
+  $('langsel').innerHTML = Object.keys(LANG_NAMES).map(k => `<option value="${k}"${k === lang ? ' selected' : ''}>${LANG_NAMES[k]}</option>`).join('');
+  const go = { ready: 'start', running: 'pause', paused: 'resume', done: 'next' }[state];
+  if (go) $('go').textContent = t(go);
+  if (state === 'paused') say(t('paused'));
+  $('srctl').textContent = t(state === 'done' ? 'srBack' : state === 'waiting' ? 'srRefl' : 'srShow');
+  $('fsb').setAttribute('aria-label', t(document.fullscreenElement || document.webkitFullscreenElement ? 'fsExit' : 'fs'));
+  showAll();
+}
+$('langsel').onchange = e => { if (!I18N[e.target.value]) return; lang = e.target.value; save('shareLang', lang); applyLang(); };
+
 restore();
-showAll();
+applyLang();
 buildFlood();
 }
 </script>

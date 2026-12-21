@@ -6,6 +6,8 @@ Turn the number wheel to set a length, press Start share, and the screen slowly 
 
 Under **Reflection**, choose **Flow in** to follow each share with a reflection time for the listener (up to 60 minutes, like the share), shown as a second tide in its own color. Choose **Tap in** to pause between them: when the share ends, the sound plays and the breathing shape holds until someone taps, and that tap starts the reflection.
 
+It speaks 12 languages: English, Español, Português (Brasil), Français, Deutsch, Русский, Українська, 中文 (简体), 日本語, 한국어, Tiếng Việt and Tagalog. It opens in the phone's own language when it's one of these (otherwise English); to change it, tap **More info / Languages**. The choice is remembered on that device. On an iPhone, the Home Screen icon keeps its own settings apart from Safari, so choose the language once more there.
+
 ## Tips for facilitators
 
 - Prop the phone or tablet so its screen faces the person sharing. The rising color is meant for them; nobody needs to watch a clock.
